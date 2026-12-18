@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "931830966489",
+    "project_id": "minicoy-connect",
+    "storage_bucket": "minicoy-connect.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:931830966489:android:f484b8e2f7bbef028536c8",
+        "android_client_info": {
+          "package_name": "com.minicoy.connect"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDEEvTCYPVt0Zi1u_z9XHg-ccDanZNd1vM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,36 @@
+<resources>
+    <string name="app_name">Minicoy Connect</string>
+
+    <string name="tab_feed">Home</string>
+    <string name="tab_news">Island</string>
+    <string name="tab_directory">Market</string>
+    <string name="tab_chats">Chats</string>
+    <string name="tab_profile">Profile</string>
+
+    <string name="feed_title">Maliku today</string>
+    <string name="feed_empty_title">The island is quiet</string>
+    <string name="feed_empty_body">Be the first to share what\'s happening in your village: a catch, a celebration, a sunset.</string>
+    <string name="feed_empty_cta">Share a post</string>
+
+    <string name="news_title">Island news</string>
+    <string name="news_empty_title">No notices yet</string>
+    <string name="news_empty_body">Ship and helicopter times, power and water notices, and Eid and festival dates will appear here.</string>
+
+    <string name="directory_title">Directory</string>
+    <string name="directory_empty_title">Find people and services</string>
+    <string name="directory_empty_body">Fishermen, shops, boats, health and government offices, all in one place with a call button.</string>
+    <string name="directory_empty_cta">List my service</string>
+
+    <string name="chats_title">Chats</string>
+    <string name="chats_empty_title">No conversations yet</string>
+    <string name="chats_empty_body">Message a neighbour or start a group for your village.</string>
+    <string name="chats_empty_cta">Start a chat</string>
+
+    <string name="profile_title">Profile</string>
+    <string name="profile_empty_title">Welcome to Maliku</string>
+    <string name="profile_empty_body">Sign-in arrives in the next update. Then you can set your name, village and photo.</string>
+
+    <string name="coming_soon">Coming in the next update</string>
+    <string name="backend_ok">Connected to island server</string>
+    <string name="backend_missing">Server not configured</string>
+</resources>

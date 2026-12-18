@@ -1,0 +1,15 @@
+<resources>
+    <!-- Window theme only; all UI styling is in Compose (ui/theme). -->
+    <style name="Theme.Minicoy" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/sand</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <!-- System launch screen: the logo on deep ocean; hands over to the animated intro (ui/splash). -->
+    <style name="Theme.Minicoy.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
+        <item name="postSplashScreenTheme">@style/Theme.Minicoy</item>
+    </style>
+</resources>

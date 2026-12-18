@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- System launch icon: the logo sized to sit inside the 192dp splash circle. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp" android:height="288dp">
+    <item android:drawable="@drawable/logo_art"
+        android:left="68dp" android:top="68dp" android:right="68dp" android:bottom="68dp" />
+</layer-list>

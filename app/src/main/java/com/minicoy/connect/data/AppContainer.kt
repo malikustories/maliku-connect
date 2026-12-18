@@ -1,0 +1,54 @@
+package com.minicoy.connect.data
+
+import android.content.Context
+import com.minicoy.connect.BuildConfig
+import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.auth.FlowType
+import io.github.jan.supabase.createSupabaseClient
+import io.github.jan.supabase.postgrest.Postgrest
+import io.github.jan.supabase.realtime.Realtime
+import io.github.jan.supabase.storage.Storage
+
+/**
+ * Simple manual dependency container. Repositories get added here milestone by milestone.
+ */
+class AppContainer(val appContext: Context) {
+
+    val isBackendConfigured: Boolean =
+        BuildConfig.SUPABASE_URL.isNotBlank() && BuildConfig.SUPABASE_KEY.isNotBlank()
+
+    val supabase: SupabaseClient by lazy {
+        check(isBackendConfigured) { "Supabase URL/key missing from local.properties" }
+        createSupabaseClient(
+            supabaseUrl = BuildConfig.SUPABASE_URL,
+            supabaseKey = BuildConfig.SUPABASE_KEY,
+        ) {
+            install(Auth) {
+                flowType = FlowType.PKCE
+                scheme = AuthRepository.SCHEME
+                host = AuthRepository.HOST
+            }
+            install(Postgrest)
+            install(Storage)
+            install(Realtime)
+        }
+    }
+
+    val authRepository by lazy { AuthRepository(supabase) }
+    val profileRepository by lazy { ProfileRepository(supabase) }
+    val feedRepository by lazy { FeedRepository(supabase) }
+    val announcementRepository by lazy { AnnouncementRepository(supabase) }
+    val directoryRepository by lazy { DirectoryRepository(supabase) }
+    val marketRepository by lazy { MarketRepository(supabase) }
+    val islandRepository by lazy { IslandRepository(supabase) }
+    val classifiedsRepository by lazy { ClassifiedsRepository(supabase) }
+    val prayerSettings by lazy { PrayerSettingsStore(appContext) }
+    val chatRepository by lazy { ChatRepository(supabase) }
+    val presence by lazy { PresenceHub(supabase, chatRepository) }
+    val moderationRepository by lazy { ModerationRepository(supabase) }
+    val offlineCache by lazy { OfflineCache(appContext) }
+    val weatherRepository by lazy { WeatherRepository(offlineCache) }
+    val appearance by lazy { AppearanceStore(appContext) }
+    val push by lazy { PushManager(appContext, supabase) }
+}
