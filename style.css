@@ -1,0 +1,37 @@
+/* Minicoy Connect site: calm lagoon palette, readable on phones. */
+:root { --lagoon:#0B7F8A; --navy:#0F2A3A; --sand:#F7F3EA; --ink:#1B2A33; --muted:#5B6B74; --card:#FFFFFF; --line:#E3DED2; }
+@media (prefers-color-scheme: dark) { :root { --sand:#0A1620; --ink:#E6EEF2; --muted:#9FB2BC; --card:#12202B; --line:#1E3140; --navy:#E6EEF2; } }
+* { box-sizing:border-box }
+body { margin:0; font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--sand); color:var(--ink) }
+header { background:linear-gradient(135deg,#0B7F8A,#0F2A3A); color:#fff; padding:28px 20px }
+header .wrap { display:flex; align-items:center; gap:16px }
+header img { width:56px; height:56px; border-radius:14px; background:#fff }
+header h1 { margin:0; font-size:24px }
+header p { margin:2px 0 0; opacity:.85 }
+nav { background:var(--card); border-bottom:1px solid var(--line); }
+nav .wrap { display:flex; gap:18px; padding:10px 20px; flex-wrap:wrap }
+nav a { color:var(--lagoon); text-decoration:none; font-weight:600 }
+.wrap { max-width:760px; margin:0 auto }
+main { padding:24px 20px 48px }
+h2 { color:var(--navy); margin-top:32px; font-size:20px }
+h3 { margin-bottom:4px; font-size:17px }
+.card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px 20px; margin:14px 0 }
+.muted { color:var(--muted); font-size:14px }
+ul { padding-left:22px }
+li { margin:4px 0 }
+a { color:var(--lagoon) }
+footer { padding:20px; text-align:center; color:var(--muted); font-size:14px }
+table { width:100%; border-collapse:collapse; font-size:15px }
+td, th { border-bottom:1px solid var(--line); padding:8px 6px; text-align:left; vertical-align:top }
+/* Phones: each table row becomes a small card instead of a wide table. */
+@media (max-width: 640px) {
+  table, tbody, tr, td { display:block; width:100% }
+  tr:first-child { display:none }
+  tr { border:1px solid var(--line); border-radius:12px; padding:8px 12px; margin:10px 0; background:var(--card) }
+  td { border:0; padding:3px 0 }
+  td:first-child { font-weight:600 }
+  td:nth-child(2)::before { content:"Why: "; color:var(--muted) }
+  td:nth-child(3)::before { content:"Who sees it: "; color:var(--muted) }
+  nav .wrap { gap:12px; font-size:15px }
+}
+img, table { max-width:100% }
