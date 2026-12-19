@@ -364,7 +364,12 @@ private fun MainTabs(
                 FeedScreen(
                     vm = feedVm,
                     me = profile,
-                    weather = { WeatherHero(weatherVm, onOpen = { nav.navigate(WeatherRoute) }) },
+                    weather = {
+                        androidx.compose.foundation.layout.Column {
+                            WeatherHero(weatherVm, onOpen = { nav.navigate(WeatherRoute) })
+                            com.minicoy.connect.ui.ServerBanner(Modifier.padding(top = 12.dp))
+                        }
+                    },
                     onCompose = { nav.navigate(ComposePostRoute) },
                     onOpenPost = { nav.navigate(PostDetailRoute(it.id)) },
                     onOpenUser = openUser,

@@ -1,0 +1,5 @@
+-- Members must be 18 or older (was 16): India's DPDP Act treats under-18s as children who need
+-- verifiable parental consent. Same functions as 0013 with the limit raised.
+-- (Applied live 2026-12-19 as migration "age_18_plus"; see 0013_birthdays.sql for the originals.)
+-- private.guard_birthdate(): refuses dates later than today - 18 years.
+-- private.handle_new_user(): ignores sign-up birthdates under 18 (the app then asks again).

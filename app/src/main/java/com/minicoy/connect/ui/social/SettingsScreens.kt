@@ -1,5 +1,6 @@
 package com.minicoy.connect.ui.social
 
+import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.DirectionsBoat
 import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
@@ -138,6 +139,17 @@ fun SettingsScreen(
             SectionLabel("Support")
             Group {
                 MenuRow(Icons.AutoMirrored.Rounded.HelpOutline, "Help and guidelines", "How Minicoy Connect works") { onHelp() }
+                // Staff only: checks crash reporting end to end without crashing the app.
+                if (profile.isStaff) {
+                    val ctx = androidx.compose.ui.platform.LocalContext.current
+                    MenuRow(Icons.Rounded.BugReport, "Send a test crash report", "Staff only: checks that crash reports reach Firebase") {
+                        com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance().apply {
+                            recordException(RuntimeException("Test crash report from Settings (version ${BuildConfig.VERSION_NAME})"))
+                            sendUnsentReports()
+                        }
+                        android.widget.Toast.makeText(ctx, "Test report sent. It shows in Firebase Crashlytics within a few minutes.", android.widget.Toast.LENGTH_LONG).show()
+                    }
+                }
             }
             Text(
                 "Minicoy Connect ${BuildConfig.VERSION_NAME}",

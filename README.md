@@ -7,7 +7,7 @@ A community app for Minicoy (Maliku), Lakshadweep. It's a native Android app in 
 - **Island:** news and notices, and ship updates from LakShip (unofficial). It also has prayer times with the Hijri and Nakaiy calendars, polls, a blood donor list, and lost & found.
 - **Market:** businesses (restaurants, shops, markets) with menus, offers and pickup food orders. It also has buy & sell, today's catch, jobs and the services directory.
 - **Chats:** one-to-one and group chats, with photos, voice, files, replies and reactions.
-- **Profiles:** usernames, follows, private accounts and birthdays (members must be 16+).
+- **Profiles:** usernames, follows, private accounts and birthdays (members must be 18+).
 - **Village themes:** each of the 11 villages has its own colours and an animated emblem.
 - **Push notifications:** through Firebase Cloud Messaging.
 

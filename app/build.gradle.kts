@@ -4,6 +4,10 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    // Crash reporting: Google Services provides the Firebase app id resources Crashlytics needs,
+    // and the Crashlytics plugin uploads the R8 mapping so crash reports show real code lines.
+    alias(libs.plugins.google.services)
+    alias(libs.plugins.firebase.crashlytics)
 }
 
 // Supabase settings live in local.properties (not committed).
@@ -30,8 +34,8 @@ android {
         applicationId = "com.minicoy.connect"
         minSdk = 26
         targetSdk = 37
-        versionCode = 14
-        versionName = "1.11.0"
+        versionCode = 16
+        versionName = "1.13.0"
 
         buildConfigField("String", "SUPABASE_URL", "\"${localProp("supabase.url")}\"")
         buildConfigField("String", "SUPABASE_KEY", "\"${localProp("supabase.key")}\"")
@@ -108,6 +112,7 @@ dependencies {
     implementation(libs.googleid)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
+    implementation(libs.firebase.crashlytics)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
 }

@@ -35,7 +35,7 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
 /** Members must be at least this old (the database enforces it too). */
-const val MIN_AGE = 16
+const val MIN_AGE = 18
 
 fun islandToday(): LocalDate = LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"))
 

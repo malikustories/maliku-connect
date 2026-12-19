@@ -125,7 +125,8 @@ fun BusinessScreen(
 
     val b = s.business
     val owner = b != null && b.ownerId == me.id
-    val canOrder = b != null && b.isRestaurant && b.acceptsOrders && !owner
+    val ordersOn = com.minicoy.connect.ui.appContainer().appConfig.config.collectAsStateWithLifecycle().value.featureOn("orders")
+    val canOrder = b != null && b.isRestaurant && b.acceptsOrders && !owner && ordersOn
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         when {
@@ -194,6 +195,11 @@ fun BusinessScreen(
                                     }
                                     Switch(b.acceptsOrders, vm::setAcceptsOrders)
                                 }
+                            } else if (b.isRestaurant && !ordersOn) {
+                                Text(
+                                    "App orders are switched off for now. You can still call them.",
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
+                                )
                             } else if (b.isRestaurant && !b.acceptsOrders) {
                                 Text(
                                     "Not taking app orders right now. You can still call them.",

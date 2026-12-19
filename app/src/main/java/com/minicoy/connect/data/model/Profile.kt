@@ -24,7 +24,7 @@ data class Profile(
     val birthdate: String? = null,
     @SerialName("show_birthday") val showBirthday: Boolean = false,
 ) {
-    /** Ready once it has a name, a village, a username and a date of birth (16+). */
+    /** Ready once it has a name, a village, a username and a date of birth (18+). */
     val isComplete: Boolean get() = fullName.isNotBlank() && !village.isNullOrBlank() && !username.isNullOrBlank() && !birthdate.isNullOrBlank()
 
     val firstName: String get() = fullName.trim().substringBefore(' ')

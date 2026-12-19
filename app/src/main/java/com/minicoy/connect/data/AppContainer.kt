@@ -51,4 +51,5 @@ class AppContainer(val appContext: Context) {
     val weatherRepository by lazy { WeatherRepository(offlineCache) }
     val appearance by lazy { AppearanceStore(appContext) }
     val push by lazy { PushManager(appContext, supabase) }
+    val appConfig by lazy { AppConfigStore(appContext, supabase) }
 }

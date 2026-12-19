@@ -1,5 +1,7 @@
 package com.minicoy.connect
 
+import kotlinx.coroutines.launch
+import androidx.lifecycle.lifecycleScope
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -106,6 +108,8 @@ class MainActivity : ComponentActivity() {
                         androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                           Box(Modifier.fillMaxSize()) {
                             MinicoyAppRoot(appVm)
+                            // Remote settings: maintenance, required update, "update available" card.
+                            if (introDone) com.minicoy.connect.ui.RemoteGates(isAdmin = (appState as? AppState.Ready)?.profile?.isAdmin == true)
                             if (!introDone) SplashIntro(ready = appState !is AppState.Loading, onFinished = { introDone = true })
                         }
                         }
@@ -121,6 +125,8 @@ class MainActivity : ComponentActivity() {
         appVm.refreshProfile()
         // Keep prayer reminders armed (cheap: one alarm), e.g. after the app was updated.
         com.minicoy.connect.data.PrayerReminders.reschedule(this)
+        // Remote settings (update notice, banner, feature switches): fetched every time the app comes back.
+        lifecycleScope.launch { container.appConfig.refresh() }
     }
 
     override fun onNewIntent(intent: Intent) {
