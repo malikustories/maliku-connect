@@ -30,8 +30,8 @@ android {
         applicationId = "com.minicoy.connect"
         minSdk = 26
         targetSdk = 37
-        versionCode = 13
-        versionName = "1.10.0"
+        versionCode = 14
+        versionName = "1.11.0"
 
         buildConfigField("String", "SUPABASE_URL", "\"${localProp("supabase.url")}\"")
         buildConfigField("String", "SUPABASE_KEY", "\"${localProp("supabase.key")}\"")
@@ -40,6 +40,8 @@ android {
         val gs = file("google-services.json").takeIf { it.exists() }?.let { groovy.json.JsonSlurper().parse(it) as Map<*, *> }
         val client = (gs?.get("client") as? List<*>)?.firstOrNull() as? Map<*, *>
         fun gsField(name: String, value: Any?) = buildConfigField("String", name, "\"${value ?: ""}\"")
+        // Google sign-in: the Web client ID from Google Cloud (public, not a secret), set in local.properties.
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${localProp("google.web.client.id")}\"")
         gsField("FIREBASE_PROJECT_ID", (gs?.get("project_info") as? Map<*, *>)?.get("project_id"))
         gsField("FIREBASE_SENDER_ID", (gs?.get("project_info") as? Map<*, *>)?.get("project_number"))
         gsField("FIREBASE_APP_ID", (client?.get("client_info") as? Map<*, *>)?.get("mobilesdk_app_id"))
@@ -101,6 +103,9 @@ dependencies {
     implementation(libs.ktor.client.okhttp)
     implementation(libs.kotlinx.serialization.json)
 
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play)
+    implementation(libs.googleid)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
     implementation(libs.coil.compose)

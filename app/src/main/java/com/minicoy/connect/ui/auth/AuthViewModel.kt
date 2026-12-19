@@ -196,6 +196,11 @@ class AuthViewModel(
         }
     }
 
+    /** Continue with Google. Cancelling the account picker is not an error. */
+    fun signInWithGoogle(activity: android.app.Activity) = launchAction {
+        try { auth.signInWithGoogle(activity) } catch (_: com.minicoy.connect.data.GoogleCancelledException) { }
+    }
+
     private fun launchAction(onNotConfirmed: (() -> Unit)? = null, block: suspend () -> Unit) {
         if (_state.value.loading) return
         viewModelScope.launch {

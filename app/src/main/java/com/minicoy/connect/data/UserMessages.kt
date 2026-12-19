@@ -15,7 +15,14 @@ class EmailNotConfirmedException : Exception("Email not confirmed")
 class AccountExistsException : Exception("Account exists")
 
 /** Turns any backend/network error into a short, friendly sentence for the screen. */
+class GoogleCancelledException : Exception("Sign-in cancelled")
+class GoogleNoAccountException : Exception("No Google account")
+class GoogleNotReadyException : Exception("Google sign-in not configured")
+
 fun Throwable.toUserMessage(): String = when (this) {
+    is GoogleCancelledException -> "Google sign-in was cancelled."
+    is GoogleNoAccountException -> "No Google account found on this phone. Add one in your phone's Settings → Accounts, or use email instead."
+    is GoogleNotReadyException -> "Google sign-in isn't switched on yet. Please use email for now."
     is HttpRequestException, is HttpRequestTimeoutException, is IOException ->
         "No connection to the island server. Check your internet and try again."
     is WrongPasswordException -> "Your current password is incorrect."

@@ -1,5 +1,8 @@
 package com.minicoy.connect.ui.auth
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
 import com.minicoy.connect.ui.components.TopBarButton
 import com.minicoy.connect.ui.motion.cardIn
 import androidx.compose.ui.draw.clipToBounds
@@ -99,6 +102,7 @@ fun AuthFlow(onRecoveryStart: () -> Unit = {}, onRecoveryFailed: () -> Unit = {}
     NavHost(nav, startDestination = WelcomeRoute) {
         composable<WelcomeRoute> {
             WelcomeScreen(
+                vm = vm,
                 onCreateAccount = { vm.clearMessages(); nav.navigate(SignUpRoute) },
                 onLogIn = { vm.clearMessages(); nav.navigate(LogInRoute) },
             )
@@ -114,7 +118,8 @@ fun AuthFlow(onRecoveryStart: () -> Unit = {}, onRecoveryFailed: () -> Unit = {}
 // ------------------------------------------------------------------ Welcome
 
 @Composable
-private fun WelcomeScreen(onCreateAccount: () -> Unit, onLogIn: () -> Unit) {
+private fun WelcomeScreen(vm: AuthViewModel, onCreateAccount: () -> Unit, onLogIn: () -> Unit) {
+    val s by vm.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         IslandHero(Modifier.fillMaxWidth().weight(1f), logoSize = 168.dp)
         Column(
@@ -128,10 +133,14 @@ private fun WelcomeScreen(onCreateAccount: () -> Unit, onLogIn: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.riseIn(700),
             )
-            Spacer(Modifier.height(32.dp))
-            Box(Modifier.riseIn(850)) { PrimaryButton("Create account", onCreateAccount) }
+            Spacer(Modifier.height(28.dp))
+            // Google first: one tap, and no confirmation email needed.
+            Box(Modifier.riseIn(800)) { GoogleButton(vm) }
             Spacer(Modifier.height(12.dp))
-            Box(Modifier.riseIn(950)) { SecondaryButton("I already have an account", onLogIn) }
+            Box(Modifier.riseIn(880)) { PrimaryButton("Create account with email", onCreateAccount) }
+            Spacer(Modifier.height(12.dp))
+            Box(Modifier.riseIn(960)) { SecondaryButton("I already have an account", onLogIn) }
+            if (s.error != null) { Spacer(Modifier.height(12.dp)); ErrorBanner(s.error) }
         }
     }
 }
@@ -270,6 +279,8 @@ private fun SignUpScreen(vm: AuthViewModel, nav: NavHostController) {
         onBack = { nav.popBackStack() },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            GoogleButton(vm)
+            OrDivider()
             MinicoyTextField(s.name, vm::onName, "Full name", maxLength = 80)
             com.minicoy.connect.ui.components.UsernameField(
                 s.username, vm::onUsername, s.usernameProblem, s.usernameChecking, s.usernameOk,
@@ -307,6 +318,8 @@ private fun LogInScreen(vm: AuthViewModel, nav: NavHostController) {
         onBack = { nav.popBackStack() },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            GoogleButton(vm)
+            OrDivider()
             MinicoyTextField(s.email, vm::onEmail, "Email", keyboardType = KeyboardType.Email, maxLength = 120)
             MinicoyTextField(
                 s.password, vm::onPassword, "Password",
@@ -520,3 +533,44 @@ fun SetNewPasswordScreen(onDone: () -> Unit, onCancel: () -> Unit) {
 /** Gentle bob, like something floating on the lagoon. */
 private fun Modifier.com_minicoy_float(time: androidx.compose.runtime.State<Float>) =
     graphicsLayer { translationY = kotlin.math.sin(time.value * 1.4f) * 6.dp.toPx(); rotationZ = kotlin.math.sin(time.value * 0.9f) * 1.5f }
+
+
+// ------------------------------------------------------------------ Continue with Google
+
+/** Google's standard sign-in button: white (or dark) surface, the four-colour G, clear label. */
+@Composable
+fun GoogleButton(vm: AuthViewModel, modifier: Modifier = Modifier) {
+    val s by vm.state.collectAsStateWithLifecycle()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val dark = com.minicoy.connect.ui.theme.LocalDarkTheme.current
+    androidx.compose.material3.OutlinedButton(
+        onClick = { context.findActivity()?.let(vm::signInWithGoogle) },
+        enabled = !s.loading,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+        colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+            containerColor = if (dark) androidx.compose.ui.graphics.Color(0xFF131314) else androidx.compose.ui.graphics.Color.White,
+            contentColor = if (dark) androidx.compose.ui.graphics.Color(0xFFE3E3E3) else androidx.compose.ui.graphics.Color(0xFF1F1F1F),
+        ),
+        border = androidx.compose.foundation.BorderStroke(1.dp, if (dark) androidx.compose.ui.graphics.Color(0xFF8E918F) else androidx.compose.ui.graphics.Color(0xFF747775)),
+        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp),
+    ) {
+        Image(painterResource(R.drawable.ic_google_g), contentDescription = null, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(12.dp))
+        Text("Continue with Google", style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+@Composable
+private fun OrDivider() {
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.material3.HorizontalDivider(Modifier.weight(1f))
+        Text("or use email", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 12.dp))
+        androidx.compose.material3.HorizontalDivider(Modifier.weight(1f))
+    }
+}
+
+private tailrec fun android.content.Context.findActivity(): android.app.Activity? = when (this) {
+    is android.app.Activity -> this
+    is android.content.ContextWrapper -> baseContext.findActivity()
+    else -> null
+}

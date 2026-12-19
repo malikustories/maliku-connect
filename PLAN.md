@@ -599,3 +599,19 @@ Audit: `docs/Upgrade-Plan-Phase0-Audit.md`. Tested over USB on the user's phone 
   - Settings → Notifications has a switch for each type.
 - **Verified 2026-12-19:** a test sent from the server reached the user's phone (OnePlus, Android 16) and showed in the Messages channel.
 - **Tooling:** the Firebase CLI runs through npx with its npm cache at `D:\AndroidDev\npm-cache`.
+
+## 28. Continue with Google (2026-12-19, v1.11.0)
+
+- **Why:** a sign-in option that needs no email delivery. Google has already verified the address, so Supabase's email-sending limits don't apply.
+- **App flow:** the Credential Manager shows Google's account picker and returns a Google ID token. A random nonce is sent to Google as a SHA-256 hash and to Supabase raw. `supabase.auth.signInWith(IDToken) { provider = Google }` then creates the session.
+  - The code is `AuthRepository.signInWithGoogle` and `AuthFlow.GoogleButton`.
+- **Where the button appears:** first on the welcome screen, and above the forms on Log in and Sign up, followed by an "or use email" divider.
+- **New Google users:** they go through the usual profile setup: village, @username, and date of birth (16+).
+- **Google Cloud** (project minicoy-connect, Google Auth Platform):
+  - Branding is set (name, support and contact email).
+  - There's a Web client ("Supabase", with the redirect `https://vbupaojaacznzjttcurn.supabase.co/auth/v1/callback`) and an Android client (`com.minicoy.connect` with the release SHA-1).
+  - The release and debug fingerprints are also registered in the Firebase Android app.
+- **Supabase:** the Google provider is on, set up by the user with the Web client ID and secret. The secret is only in Supabase.
+- **Client ID in the app:** `local.properties` → `google.web.client.id`, which becomes `BuildConfig.GOOGLE_WEB_CLIENT_ID`. It isn't a secret.
+- **Publishing status: Testing.** Only test users listed in Google Auth Platform → Audience can sign in, up to 100. To let everyone in, publish the app; that needs a homepage and privacy policy link on the Branding page.
+- **Verified 2026-12-19:** two real accounts signed in with Google on the user's phone and finished setup.

@@ -44,6 +44,43 @@ class AuthRepository(private val supabase: SupabaseClient) {
         if (user != null && user.identities?.isEmpty() == true) throw AccountExistsException()
     }
 
+    /**
+     * Continue with Google: Android's account picker gives a Google ID token, which Supabase checks
+     * with Google and turns into a session. No email is sent; Google has already verified the address.
+     * A random nonce (hashed for Google, raw for Supabase) stops a captured token being replayed.
+     */
+    suspend fun signInWithGoogle(activity: android.app.Activity) {
+        val clientId = com.minicoy.connect.BuildConfig.GOOGLE_WEB_CLIENT_ID
+        if (clientId.isBlank()) throw GoogleNotReadyException()
+        val rawNonce = java.util.UUID.randomUUID().toString()
+        val hashed = java.security.MessageDigest.getInstance("SHA-256").digest(rawNonce.toByteArray())
+            .joinToString("") { "%02x".format(it) }
+        val option = com.google.android.libraries.identity.googleid.GetGoogleIdOption.Builder()
+            .setServerClientId(clientId)
+            .setFilterByAuthorizedAccounts(false)
+            .setAutoSelectEnabled(false)
+            .setNonce(hashed)
+            .build()
+        val request = androidx.credentials.GetCredentialRequest.Builder().addCredentialOption(option).build()
+        val result = try {
+            androidx.credentials.CredentialManager.create(activity).getCredential(activity, request)
+        } catch (e: androidx.credentials.exceptions.GetCredentialCancellationException) {
+            throw GoogleCancelledException()
+        } catch (e: androidx.credentials.exceptions.NoCredentialException) {
+            throw GoogleNoAccountException()
+        }
+        val cred = result.credential
+        if (cred !is androidx.credentials.CustomCredential ||
+            cred.type != com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+        ) throw GoogleNoAccountException()
+        val google = com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.createFrom(cred.data)
+        supabase.auth.signInWith(io.github.jan.supabase.auth.providers.builtin.IDToken) {
+            idToken = google.idToken
+            provider = io.github.jan.supabase.auth.providers.Google
+            nonce = rawNonce
+        }
+    }
+
     suspend fun signIn(email: String, password: String) {
         try {
             supabase.auth.signInWith(Email) {
