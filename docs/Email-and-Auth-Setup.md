@@ -31,6 +31,15 @@ Until then, people can still confirm with the link.
 
 ## 2. Use your own email sender (SMTP)
 
+> **Current setup (2026-12-21):** Gmail SMTP through the Maliku Stories Gmail, with an
+> app password (no domain needed, free). Host `smtp.gmail.com`, port 465, username and
+> sender = that Gmail address, sender name `Minicoy Connect`. Emails per hour: 30.
+> Gmail allows roughly 500 emails a day for a personal account. If that Gmail's
+> password changes, the app password stops working: create a new one at
+> myaccount.google.com/apppasswords and paste it into the SMTP settings.
+> With a domain later, switch to Resend (host `smtp.resend.com`, port 465, username
+> `resend`, password = Resend API key). Nothing in the app changes.
+
 Supabase's built-in sender is for testing only. It sends only to a few addresses
 per hour and may not deliver reliably. Before real people sign up, connect an email
 provider.
