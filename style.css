@@ -35,3 +35,9 @@ td, th { border-bottom:1px solid var(--line); padding:8px 6px; text-align:left; 
   nav .wrap { gap:12px; font-size:15px }
 }
 img, table { max-width:100% }
+.download { text-align:center }
+.download .card { text-align:left }
+.btn { display:inline-block; background:#0B7F8A; color:#fff; font-weight:700; font-size:18px; text-decoration:none; padding:14px 32px; border-radius:999px; margin:6px 0 10px; box-shadow:0 8px 24px rgba(11,127,138,.3) }
+.btn:hover { background:#0E9AA7 }
+ol { padding-left:22px }
+ol li { margin:6px 0 }
