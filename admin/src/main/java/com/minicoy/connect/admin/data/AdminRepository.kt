@@ -124,7 +124,53 @@ class NotOwnerException : Exception("This app is only for the Minicoy Connect ow
  * Every admin action. The server checks the owner on each call (private.is_owner()),
  * so this app holds no special keys: a copied APK can't do anything with another account.
  */
+/** A row of the Emergency & useful numbers list shown in the main app. */
+@Serializable
+data class UsefulNumber(
+    val id: String? = null,
+    val category: String = "emergency",
+    val name: String = "",
+    val phone: String = "",
+    val note: String? = null,
+    val village: String? = null,
+    val sort: Int = 100,
+)
+
+/** Keys match the database check constraint; labels match the main app. */
+val NumberCategories = listOf(
+    "emergency" to "Emergency",
+    "health" to "Hospital & health",
+    "police" to "Police & safety",
+    "auto" to "Auto stands",
+    "utilities" to "Power & water",
+    "travel" to "Port & travel",
+    "other" to "Other",
+)
+
 class AdminRepository(private val supabase: SupabaseClient) {
+
+    // ------------------------------------------------------------------ useful numbers
+    suspend fun usefulNumbers(): List<UsefulNumber> = db.from("useful_numbers").select {
+        order("category", Order.ASCENDING)
+        order("sort", Order.ASCENDING)
+        order("name", Order.ASCENDING)
+    }.decodeList()
+
+    suspend fun saveNumber(n: UsefulNumber) {
+        val row = buildJsonObject {
+            put("category", n.category)
+            put("name", n.name.trim())
+            put("phone", n.phone.trim())
+            put("note", n.note?.trim()?.ifBlank { null })
+            put("village", n.village?.trim()?.ifBlank { null })
+            put("sort", n.sort)
+        }
+        if (n.id == null) db.from("useful_numbers").insert(row)
+        else db.from("useful_numbers").update(row) { filter { eq("id", n.id) } }
+    }
+
+    suspend fun deleteNumber(id: String) { db.from("useful_numbers").delete { filter { eq("id", id) } } }
+
     private val db get() = supabase.postgrest
 
     /** The signed-in owner's own id: the app never offers to suspend or demote this account. */

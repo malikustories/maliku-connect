@@ -68,6 +68,32 @@ data class DonorInput(
     val note: String?,
 )
 
+/** A number from the Emergency & useful numbers list. Entered by the app owner in Minicoy Admin. */
+@Serializable
+data class UsefulNumber(
+    val id: String,
+    val category: String,
+    val name: String,
+    val phone: String,
+    val note: String? = null,
+    val village: String? = null,
+    val sort: Int = 100,
+)
+
+/** Categories in display order; the keys match the database check constraint. */
+object NumberCategories {
+    val all = listOf(
+        "emergency" to "Emergency",
+        "health" to "Hospital & health",
+        "police" to "Police & safety",
+        "auto" to "Auto stands",
+        "utilities" to "Power & water",
+        "travel" to "Port & travel",
+        "other" to "Other",
+    )
+    fun label(key: String) = all.firstOrNull { it.first == key }?.second ?: "Other"
+}
+
 object BloodGroups { val all = listOf("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-") }
 
 /** Ships (read from LakShip by the server), polls and the blood donor list. */
@@ -79,6 +105,12 @@ class IslandRepository(private val supabase: SupabaseClient) {
     suspend fun shipUpdates(limit: Int = 100): List<ShipUpdate> = db.from("ship_updates").select {
         order("posted_at", Order.DESCENDING)
         limit(limit.toLong())
+    }.decodeList()
+
+    // ------------------------------------------------------------------ useful numbers
+    suspend fun usefulNumbers(): List<UsefulNumber> = db.from("useful_numbers").select {
+        order("sort", Order.ASCENDING)
+        order("name", Order.ASCENDING)
     }.decodeList()
 
     // ------------------------------------------------------------------ polls

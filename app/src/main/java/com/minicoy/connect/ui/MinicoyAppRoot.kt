@@ -132,6 +132,7 @@ import com.minicoy.connect.ui.social.ProfileMenu
 @Serializable data object PrayerRoute
 @Serializable data object PollsRoute
 @Serializable data object DonorsRoute
+@Serializable data object NumbersRoute
 @Serializable data class ClassifiedsRoute(val group: String)
 @Serializable data class ClassifiedRoute(val id: String)
 @Serializable data class EditClassifiedRoute(val kind: String, val id: String? = null)
@@ -242,7 +243,7 @@ private fun MainTabs(
         PrivacyRoute::class, AccountRoute::class, HelpRoute::class,
         BusinessRoute::class, EditBusinessRoute::class, EditItemRoute::class, EditOfferRoute::class, OrderRoute::class,
         BusinessOrdersRoute::class, MarketListRoute::class, MyOrdersRoute::class, MyBusinessRoute::class,
-        ShipsRoute::class, PrayerRoute::class, PollsRoute::class, DonorsRoute::class,
+        ShipsRoute::class, PrayerRoute::class, PollsRoute::class, DonorsRoute::class, NumbersRoute::class,
         ClassifiedsRoute::class, ClassifiedRoute::class, EditClassifiedRoute::class)
         .none { current?.hasRoute(it) == true }
     val container = appContainer()
@@ -422,6 +423,7 @@ private fun MainTabs(
                             onShips = { nav.navigate(ShipsRoute) }, onPrayer = { nav.navigate(PrayerRoute) },
                             onPolls = { nav.navigate(PollsRoute) }, onDonors = { nav.navigate(DonorsRoute) },
                             onLostFound = { nav.navigate(ClassifiedsRoute("lostfound")) },
+                            onNumbers = { nav.navigate(NumbersRoute) },
                         )
                     },
                 )
@@ -444,6 +446,7 @@ private fun MainTabs(
             composable<ShipsRoute> { com.minicoy.connect.ui.island.ShipsScreen(onBack = { nav.popBackStack() }) }
             composable<PrayerRoute> { com.minicoy.connect.ui.island.PrayerScreen(onBack = { nav.popBackStack() }) }
             composable<PollsRoute> { com.minicoy.connect.ui.island.PollsScreen(profile, onBack = { nav.popBackStack() }, onOpenUser = openUser) }
+            composable<NumbersRoute> { com.minicoy.connect.ui.island.UsefulNumbersScreen(onBack = { nav.popBackStack() }) }
             composable<DonorsRoute> { com.minicoy.connect.ui.island.DonorsScreen(profile, onBack = { nav.popBackStack() }, onOpenUser = openUser) }
             composable<NoticeRoute> { entry ->
                 val id = entry.toRoute<NoticeRoute>().id

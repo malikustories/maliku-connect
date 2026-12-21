@@ -1,5 +1,6 @@
 package com.minicoy.connect.ui.island
 
+import androidx.compose.material.icons.rounded.Sos
 import androidx.compose.material.icons.rounded.TravelExplore
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -93,12 +94,13 @@ fun rememberNextPrayer(store: PrayerSettingsStore): String {
 
 /** Four tiles at the top of the Island tab. */
 @Composable
-fun IslandHub(onShips: () -> Unit, onPrayer: () -> Unit, onPolls: () -> Unit, onDonors: () -> Unit, onLostFound: () -> Unit = {}) {
+fun IslandHub(onShips: () -> Unit, onPrayer: () -> Unit, onPolls: () -> Unit, onDonors: () -> Unit, onLostFound: () -> Unit = {}, onNumbers: () -> Unit = {}) {
     val container = appContainer()
     val vm: IslandHubViewModel = viewModel { IslandHubViewModel(container.islandRepository) }
     val s by vm.state.collectAsStateWithLifecycle()
     val next = rememberNextPrayer(container.prayerSettings)
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Tile(Icons.Rounded.Sos, "Emergency & numbers", "Hospital, police, auto stands and more. Tap to call.", EmergencyRed, onNumbers, Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Tile(Icons.Rounded.DirectionsBoat, "Ships", s.lastShip?.let { "Updated ${timeAgo(it)}" } ?: "Minicoy sailings", Color(0xFF2D6FB3), onShips, Modifier.weight(1f))
             Tile(Icons.Rounded.NightsStay, "Prayer times", next.ifEmpty { "Today in Minicoy" }, Color(0xFF7A5AC8), onPrayer, Modifier.weight(1f))

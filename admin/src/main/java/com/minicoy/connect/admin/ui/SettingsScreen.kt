@@ -108,6 +108,8 @@ fun SettingsScreen(admin: AdminScope, onSignOut: () -> Unit) {
             }
         }
 
+        UsefulNumbersGroup(admin)
+
         Group("Announce to everyone", "Sends a notification to every phone with the app. Use it rarely.") {
             Field("Title (up to 60)", bTitle, max = 60) { bTitle = it }
             Field("Message (up to 200)", bBody, minLines = 2, max = 200) { bBody = it }
