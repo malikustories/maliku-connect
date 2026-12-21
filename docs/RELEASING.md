@@ -10,7 +10,7 @@ Open it here: Supabase dashboard → Table Editor → `app_config` → edit the 
 
 1. Raise `versionCode` and `versionName` in `app/build.gradle.kts`, then build the signed release.
 2. On GitHub: **maliku-connect → Releases → Draft a new release**.
-   - Tag: `v1.13.0` (the version name)
+   - Tag: `v1.0.0` (the version name)
    - Attach the APK, **renamed to exactly `MinicoyConnect.apk`**
    - Click **Publish release**
 3. Check the download works: https://github.com/malikustories/maliku-connect/releases/latest/download/MinicoyConnect.apk

@@ -40,8 +40,8 @@ android {
         applicationId = "com.minicoy.connect"
         minSdk = 26
         targetSdk = 37
-        versionCode = 18
-        versionName = "1.14.1"
+        versionCode = 19
+        versionName = "1.0.0"
 
         buildConfigField("String", "SUPABASE_URL", "\"${localProp("supabase.url")}\"")
         buildConfigField("String", "SUPABASE_KEY", "\"${localProp("supabase.key")}\"")
