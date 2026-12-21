@@ -160,7 +160,7 @@ fun ProfileFormScreen(
             Spacer(Modifier.height(16.dp))
             com.minicoy.connect.ui.components.UsernameField(
                 s.username, vm::onUsername, s.usernameProblem, s.usernameChecking, s.usernameOk,
-                hint = if (isSetup || profile.username == null) "How people find and mention you, like @asil."
+                hint = if (isSetup || profile.username == null) "How people find and mention you."
                 else "You can change your username once every 30 days.",
             )
             if (s.usernameChanged && s.usernameProblem == null) {

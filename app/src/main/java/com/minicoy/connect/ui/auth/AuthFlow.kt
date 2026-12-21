@@ -284,7 +284,7 @@ private fun SignUpScreen(vm: AuthViewModel, nav: NavHostController) {
             MinicoyTextField(s.name, vm::onName, "Full name", maxLength = 80)
             com.minicoy.connect.ui.components.UsernameField(
                 s.username, vm::onUsername, s.usernameProblem, s.usernameChecking, s.usernameOk,
-                hint = "How people find and mention you, like @asil. You can change it later.",
+                hint = "How people find and mention you. You can change it later.",
             )
             MinicoyTextField(
                 s.email, vm::onEmail, "Email", keyboardType = KeyboardType.Email, maxLength = 120,

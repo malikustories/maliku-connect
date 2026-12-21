@@ -67,7 +67,7 @@ fun UsersScreen(admin: AdminScope) {
         Text("Users", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(16.dp))
         OutlinedTextField(
             query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            placeholder = { Text("Search name or @username") }, leadingIcon = { Icon(Icons.Rounded.Search, null) },
+            placeholder = { Text("Search by name") }, leadingIcon = { Icon(Icons.Rounded.Search, null) },
             singleLine = true, shape = RoundedCornerShape(16.dp),
         )
         val items = list

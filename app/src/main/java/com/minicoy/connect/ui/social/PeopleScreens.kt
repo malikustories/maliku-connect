@@ -301,7 +301,7 @@ fun PeopleSearchScreen(myId: String, onBack: () -> Unit, onOpenUser: (String) ->
             OutlinedTextField(
                 value = s.query,
                 onValueChange = vm::onQuery,
-                placeholder = { Text("Name or @username") },
+                placeholder = { Text("Search by name") },
                 leadingIcon = { Icon(Icons.Rounded.Search, null) },
                 trailingIcon = {
                     when {
@@ -322,7 +322,7 @@ fun PeopleSearchScreen(myId: String, onBack: () -> Unit, onOpenUser: (String) ->
             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp)) {
                 when {
                     s.query.isBlank() -> item {
-                        EmptyNote("Find islanders", "Search by name, like Amina, or by username, like @asil. People who blocked you won't appear.")
+                        EmptyNote("Find islanders", "Search by name. People who blocked you won't appear.")
                     }
                     s.results.isEmpty() && !s.searching -> item {
                         EmptyNote("No one found", "Check the spelling, or try part of the name.")
