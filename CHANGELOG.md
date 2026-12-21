@@ -28,7 +28,3 @@ everyone; it continues from versionCode 19 so test phones update normally.
 **Fixed since the last test build**
 - Crash on Android 11 in the Island tab's prayer countdown.
 - WhatsApp buttons now show the WhatsApp logo.
-
-## Minicoy Admin 1.1.0 (versionCode 2)
-- Manage the Emergency & useful numbers list from Settings.
-- Clearer "Take down" wording for live businesses.
