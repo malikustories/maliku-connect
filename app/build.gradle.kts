@@ -25,6 +25,12 @@ val signingProps = Properties().apply {
 }
 
 android {
+    // Fail the release build on any call that doesn't exist on the oldest supported Android
+    // (e.g. Duration.toMinutesPart(), Android 12+ only, which crashed 1.14.1 on Android 11).
+    lint {
+        fatal += "NewApi"
+        checkReleaseBuilds = true
+    }
     namespace = "com.minicoy.connect"
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
@@ -34,8 +40,8 @@ android {
         applicationId = "com.minicoy.connect"
         minSdk = 26
         targetSdk = 37
-        versionCode = 16
-        versionName = "1.13.0"
+        versionCode = 18
+        versionName = "1.14.1"
 
         buildConfigField("String", "SUPABASE_URL", "\"${localProp("supabase.url")}\"")
         buildConfigField("String", "SUPABASE_KEY", "\"${localProp("supabase.key")}\"")

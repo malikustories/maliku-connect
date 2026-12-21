@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "MinicoyConnect"
 include(":app")
+include(":admin")

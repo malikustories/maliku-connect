@@ -1,5 +1,7 @@
 package com.minicoy.connect.ui.directory
 
+import com.minicoy.connect.R
+import androidx.compose.ui.res.painterResource
 import com.minicoy.connect.ui.motion.SkeletonCards
 import com.minicoy.connect.ui.components.TopBarButton
 import com.minicoy.connect.ui.motion.pressScale
@@ -354,9 +356,7 @@ private fun ContactButtons(entry: DirectoryEntry, context: Context) {
                 colors = ButtonDefaults.buttonColors(containerColor = WhatsAppGreen, contentColor = Color.White),
                 modifier = Modifier.weight(1f).heightIn(min = 56.dp),
             ) {
-                Icon(Icons.AutoMirrored.Rounded.Chat, null)
-                Spacer(Modifier.width(8.dp))
-                Text("WhatsApp", style = MaterialTheme.typography.titleMedium)
+                Icon(painterResource(R.drawable.ic_whatsapp), "WhatsApp", Modifier.size(28.dp))
             }
         }
     }

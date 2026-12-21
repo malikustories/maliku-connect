@@ -107,6 +107,7 @@ class PushManager(private val context: Context, private val supabase: SupabaseCl
             Triple("orders", "Orders", "New orders and order updates"),
             Triple("ships", "Ship updates", "LakShip posts about Minicoy (unofficial)"),
             Triple("birthdays", "Birthdays", "Birthday wishes"),
+            Triple("updates", "Updates", "Your business reviews and announcements from the Minicoy Connect team"),
         )
 
         fun createChannels(context: Context) {

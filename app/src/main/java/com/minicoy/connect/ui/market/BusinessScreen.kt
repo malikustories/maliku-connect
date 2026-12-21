@@ -1,5 +1,8 @@
 package com.minicoy.connect.ui.market
 
+import com.minicoy.connect.ui.directory.WhatsAppGreen
+import com.minicoy.connect.R
+import androidx.compose.ui.res.painterResource
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -75,6 +78,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import com.minicoy.connect.data.model.BusinessItem
@@ -110,6 +114,12 @@ fun BusinessScreen(
     val container = appContainer()
     val vm: BusinessViewModel = viewModel(key = "biz-$businessId") { BusinessViewModel(businessId, container.marketRepository) }
     val s by vm.state.collectAsStateWithLifecycle()
+    // Reload when the person comes back to the app (e.g. after approval), but not on first show: init already loaded.
+    var resumedOnce by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(businessId) {
+        if (resumedOnce) vm.load() else resumedOnce = true
+        onPauseOrDispose { }
+    }
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     var menu by remember { mutableStateOf(false) }
@@ -160,6 +170,17 @@ fun BusinessScreen(
                                 Text(listOfNotNull(b.type.label, b.village).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 OpenChip(b.isOpen())
                             }
+                            // Only the owner (and staff) can see a business before it is approved.
+                            if (b.status != "approved") {
+                                Text(
+                                    if (b.status == "pending") "Waiting for approval. Only you can see it until the Minicoy Connect team approves it, usually within a day."
+                                    else "Not approved" + (b.reviewNote?.trim()?.let { ": " + it.trimEnd('.', '!') + "." } ?: ".") + " Edit it to send it again.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = if (b.status == "pending") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceVariant).padding(12.dp),
+                                )
+                            }
                             b.hoursLabel()?.let {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Rounded.Schedule, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
@@ -177,8 +198,8 @@ fun BusinessScreen(
                             }
                             Spacer(Modifier.height(4.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                b.phone?.let { FilledTonalButton(onClick = { dial(context, it) }, modifier = Modifier.weight(1f)) { Icon(Icons.Rounded.Call, null); Spacer(Modifier.width(8.dp)); Text("Call") } }
-                                (b.whatsapp ?: b.phone)?.let { FilledTonalButton(onClick = { openWhatsApp(context, it) }, modifier = Modifier.weight(1f)) { Icon(Icons.Rounded.Chat, null); Spacer(Modifier.width(8.dp)); Text("WhatsApp") } }
+                                b.phone?.let { FilledTonalButton(onClick = { dial(context, it) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 12.dp)) { Icon(Icons.Rounded.Call, null, Modifier.size(20.dp)); Spacer(Modifier.width(6.dp)); Text("Call", maxLines = 1) } }
+                                (b.whatsapp ?: b.phone)?.let { FilledTonalButton(onClick = { openWhatsApp(context, it) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 12.dp)) { Icon(painterResource(R.drawable.ic_whatsapp), "WhatsApp", Modifier.size(26.dp), tint = WhatsAppGreen) } }
                             }
                             if (owner) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -191,7 +212,15 @@ fun BusinessScreen(
                                 ) {
                                     Column(Modifier.weight(1f)) {
                                         Text("Taking orders", style = MaterialTheme.typography.titleSmall)
-                                        Text(if (b.acceptsOrders) "Customers can order for pickup" else "Paused: customers can only see the menu", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(
+                                            when {
+                                                !ordersOn -> "App orders are switched off for everyone for now. Customers can still call you."
+                                                b.acceptsOrders -> "Customers can order for pickup"
+                                                else -> "Paused: customers can only see the menu"
+                                            },
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = if (ordersOn) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                                        )
                                     }
                                     Switch(b.acceptsOrders, vm::setAcceptsOrders)
                                 }

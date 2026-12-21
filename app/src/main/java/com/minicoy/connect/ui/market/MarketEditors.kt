@@ -85,9 +85,10 @@ private fun EditorFrame(title: String, onBack: () -> Unit, error: String?, saveL
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 content()
-                ErrorBanner(error)
             }
-            Box(Modifier.navigationBarsPadding().padding(horizontal = 24.dp, vertical = 12.dp)) {
+            // Errors sit right above the button so they're seen even when the form is scrolled.
+            Column(Modifier.navigationBarsPadding().padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ErrorBanner(error)
                 PrimaryButton(saveLabel, onSave, enabled = canSave, loading = saving)
             }
         }

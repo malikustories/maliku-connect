@@ -83,7 +83,7 @@ fun rememberNextPrayer(store: PrayerSettingsStore): String {
             val now = LocalDateTime.now(PrayerCalculator.ZONE)
             val (p, at) = store.next(now)
             val left = Duration.between(now, at)
-            val inText = if (left.toHours() > 0) "in ${left.toHours()} h ${left.toMinutesPart()} m" else "in ${left.toMinutes().coerceAtLeast(1)} min"
+            val inText = if (left.toHours() > 0) "in ${left.toHours()} h ${left.toMinutes() % 60} m" else "in ${left.toMinutes().coerceAtLeast(1)} min"
             text = "${p.label} ${at.format(DateTimeFormatter.ofPattern("h:mm a"))} · $inText"
             delay(30_000)
         }

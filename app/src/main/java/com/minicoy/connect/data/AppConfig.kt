@@ -12,6 +12,9 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
 
 /** Remote settings from public.app_config: change these on the server, every phone follows. */
 @Serializable
@@ -42,8 +45,27 @@ class AppConfigStore(context: Context, private val supabase: SupabaseClient) {
     /** The newest version the user tapped "Later" on, so the notice doesn't nag every launch. */
     val dismissedVersion: StateFlow<Int> = _dismissed.asStateFlow()
 
+    /**
+     * Anonymous install count: a random id made once per install (no account, name or phone
+     * number attached), sent with the app version. Lets the owner see installs and active phones.
+     */
+    private val installId: String = prefs.getString("install_id", null)
+        ?: java.util.UUID.randomUUID().toString().also { prefs.edit().putString("install_id", it).apply() }
+
+    private suspend fun ping() {
+        runCatching {
+            supabase.postgrest.rpc("ping_install", buildJsonObject {
+                put("install", installId)
+                put("version_code", BuildConfig.VERSION_CODE)
+                put("version_name", BuildConfig.VERSION_NAME)
+                put("sdk", android.os.Build.VERSION.SDK_INT)
+            })
+        }
+    }
+
     /** Fetch the latest settings; on failure keep what we had (the app still works offline). */
     suspend fun refresh() {
+        ping()
         runCatching {
             supabase.postgrest.from("app_config").select { filter { eq("id", 1) } }.decodeSingle<AppConfig>()
         }.onSuccess { _config.value = it }

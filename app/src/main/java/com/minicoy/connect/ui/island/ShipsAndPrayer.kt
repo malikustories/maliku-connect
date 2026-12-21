@@ -1,5 +1,6 @@
 package com.minicoy.connect.ui.island
 
+import androidx.compose.foundation.layout.fillMaxHeight
 import android.Manifest
 import android.content.Intent
 import android.os.Build
@@ -176,7 +177,8 @@ private fun ShipCard(u: ShipUpdate, onOpen: () -> Unit) {
             }
         }
         if (u.body.isNotBlank()) Text(
-            u.body.replace("*", ""), style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+            // Telegram posts use long ------ rules that wrap into a stray "--" line on phones: shorten them.
+            u.body.replace("*", "").replace(Regex("[-=_]{8,}"), "──────────"), style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
             maxLines = 14,
         )
         TextButton(onClick = onOpen, contentPadding = PaddingValues(0.dp)) { Text(if (u.docTitle != null) "Open PDF in Telegram" else "View on Telegram") }
@@ -317,16 +319,17 @@ private fun CalendarStrip(day: LocalDate, hijriAdjust: Int) {
     val hijri = remember(day, hijriAdjust) { com.minicoy.connect.data.HijriCalendar.of(day, hijriAdjust) }
     val nakaiy = remember(day) { com.minicoy.connect.data.NakaiyCalendar.on(day) }
     var sheet by remember { mutableStateOf<String?>(null) }
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    // Both cards take the taller one's height, so the pair lines up.
+    Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(
-            Modifier.weight(1f).islandCard(elevation = 6.dp).background(MaterialTheme.colorScheme.surface).clickable { sheet = "hijri" }.padding(14.dp),
+            Modifier.weight(1f).fillMaxHeight().islandCard(elevation = 6.dp).background(MaterialTheme.colorScheme.surface).clickable { sheet = "hijri" }.padding(14.dp),
         ) {
             Text("Hijri", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("${hijri.day} ${hijri.monthName}", style = MaterialTheme.typography.titleMedium)
             Text("${hijri.year} AH" + (com.minicoy.connect.data.HijriCalendar.occasion(hijri)?.let { " · $it" } ?: ""), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = 2)
         }
         Column(
-            Modifier.weight(1f).islandCard(elevation = 6.dp).background(MaterialTheme.colorScheme.surface).clickable { sheet = "nakai" }.padding(14.dp),
+            Modifier.weight(1f).fillMaxHeight().islandCard(elevation = 6.dp).background(MaterialTheme.colorScheme.surface).clickable { sheet = "nakai" }.padding(14.dp),
         ) {
             Text("Nakaiy", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(nakaiy.name, style = MaterialTheme.typography.titleMedium)

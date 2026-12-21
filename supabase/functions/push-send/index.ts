@@ -71,7 +71,8 @@ Deno.serve(async (req) => {
 
   // Who to tell (user ids, with the preference column that must be on), and what to say.
   let users: string[] = [];
-  let pref: "messages" | "orders" | "birthdays" | "ships" = "messages";
+  // "any" = every registered phone (announcements, business reviews), ignoring the per-topic switches.
+  let pref: "messages" | "orders" | "birthdays" | "ships" | "any" = "messages";
   let note: Note | null = null;
   let everyone = false;
 
@@ -133,6 +134,26 @@ Deno.serve(async (req) => {
     if (!s) return json({ skipped: "ship update gone" });
     everyone = true; pref = "ships";
     note = { title: "Ship update · Minicoy", body: short(s.doc_title || s.body.replace(/\*/g, ""), 140), channel: "ships", route: "ships", id: String(s.id), tag: `ship-${s.id}` };
+  } else if (kind === "business_pending") {
+    // Only the app owner reviews businesses (Admin app).
+    const { data: b } = await db.from("businesses").select("id, name, kind, village").eq("id", ref).maybeSingle();
+    if (!b) return json({ skipped: "business gone" });
+    const { data: owner } = await db.rpc("app_owner_id");
+    if (!owner) return json({ skipped: "no owner set" });
+    users = [owner as string]; pref = "any";
+    note = { title: "New business to review", body: short(`${b.name} · ${b.kind} · ${b.village}`), channel: "updates", route: "business", id: b.id, tag: `biz-${b.id}` };
+  } else if (kind === "business_reviewed") {
+    const { data: b } = await db.from("businesses").select("id, name, owner_id, status, review_note").eq("id", ref).maybeSingle();
+    if (!b) return json({ skipped: "business gone" });
+    users = [b.owner_id]; pref = "any";
+    note = b.status === "approved"
+      ? { title: "Your business is live", body: `${b.name} was approved and now shows in the Market.`, channel: "updates", route: "business", id: b.id, tag: `biz-${b.id}` }
+      : { title: "Business needs changes", body: short(`${b.name} wasn't approved.${b.review_note ? " " + b.review_note : ""} Edit it to send it again.`), channel: "updates", route: "business", id: b.id, tag: `biz-${b.id}` };
+  } else if (kind === "broadcast") {
+    const { data: m } = await db.from("broadcasts").select("id, title, body").eq("id", ref).maybeSingle();
+    if (!m) return json({ skipped: "broadcast gone" });
+    everyone = true; pref = "any";
+    note = { title: m.title, body: m.body, channel: "updates", route: "home", id: "", tag: `broadcast-${m.id}` };
   } else if (kind === "test") {
     // A check that delivery works: only ever to the one account named in ref.
     users = [ref]; pref = "messages";
@@ -142,7 +163,8 @@ Deno.serve(async (req) => {
   }
   if (!note) return json({ skipped: "nothing to say" });
 
-  let q = db.from("push_devices").select("token, user_id").eq(pref, true);
+  let q = db.from("push_devices").select("token, user_id");
+  if (pref !== "any") q = q.eq(pref, true);
   if (!everyone) {
     if (users.length === 0) return json({ sent: 0 });
     q = q.in("user_id", users);

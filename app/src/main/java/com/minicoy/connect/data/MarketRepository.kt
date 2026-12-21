@@ -66,6 +66,7 @@ class MarketRepository(private val supabase: SupabaseClient) {
     // ------------------------------------------------------------------ businesses
 
     suspend fun businesses(): List<Business> = db.from("businesses").select(BUSINESS_COLUMNS) {
+        filter { or { eq("status", "approved"); eq("owner_id", myId) } }
         order("verified", Sort.DESCENDING)
         order("name", Sort.ASCENDING)
         limit(500)
@@ -277,7 +278,7 @@ class MarketRepository(private val supabase: SupabaseClient) {
         const val BUCKET = "market"
         private val BUSINESS_COLUMNS = Columns.raw(
             "id, owner_id, kind, name, village, about, phone, whatsapp, opens_at, closes_at, closed_days, photos, " +
-                "accepts_orders, verified, created_at, owner:profiles!businesses_owner_id_fkey(full_name, username, avatar_url)"
+                "accepts_orders, verified, status, review_note, created_at, owner:profiles!businesses_owner_id_fkey(full_name, username, avatar_url)"
         )
         private val OFFER_COLUMNS = Columns.raw(
             "id, business_id, title, details, badge, photo_url, starts_at, ends_at, " +

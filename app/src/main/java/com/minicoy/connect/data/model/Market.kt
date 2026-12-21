@@ -36,6 +36,9 @@ data class Business(
     val photos: List<String> = emptyList(),
     @SerialName("accepts_orders") val acceptsOrders: Boolean = true,
     val verified: Boolean = false,
+    /** pending / approved / rejected: only approved businesses show to everyone. */
+    val status: String = "approved",
+    @SerialName("review_note") val reviewNote: String? = null,
     @SerialName("created_at") val createdAt: String = "",
     val owner: CommentAuthor? = null,
 ) {

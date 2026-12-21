@@ -1,5 +1,8 @@
 package com.minicoy.connect.ui.classifieds
 
+import com.minicoy.connect.ui.directory.WhatsAppGreen
+import com.minicoy.connect.R
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material.icons.rounded.Close
 import android.content.Context
 import android.net.Uri
@@ -307,8 +310,8 @@ fun ClassifiedScreen(id: String, me: Profile, onBack: () -> Unit, onEdit: (Strin
                         if (x.kind == "catch") Text("Today's catch posts disappear at midnight.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(8.dp))
                         if (!mineNow && x.live) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            x.phone?.let { p -> FilledTonalButton(onClick = { dial(context, p) }, modifier = Modifier.weight(1f)) { Icon(Icons.Rounded.Call, null); Spacer(Modifier.width(8.dp)); Text("Call") } }
-                            (x.whatsapp ?: x.phone)?.let { w -> FilledTonalButton(onClick = { openWhatsApp(context, w) }, modifier = Modifier.weight(1f)) { Icon(Icons.Rounded.Chat, null); Spacer(Modifier.width(8.dp)); Text("WhatsApp") } }
+                            x.phone?.let { p -> FilledTonalButton(onClick = { dial(context, p) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 12.dp)) { Icon(Icons.Rounded.Call, null, Modifier.size(20.dp)); Spacer(Modifier.width(6.dp)); Text("Call") } }
+                            (x.whatsapp ?: x.phone)?.let { w -> FilledTonalButton(onClick = { openWhatsApp(context, w) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 12.dp)) { Icon(painterResource(R.drawable.ic_whatsapp), "WhatsApp", Modifier.size(26.dp), tint = WhatsAppGreen) } }
                         }
                         if (mineNow) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

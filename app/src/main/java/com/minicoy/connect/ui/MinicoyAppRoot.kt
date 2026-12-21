@@ -298,6 +298,7 @@ private fun MainTabs(
             "chat" -> if (id.isNotBlank()) nav.navigate(ChatRoute(id))
             "order" -> if (id.isNotBlank()) nav.navigate(OrderRoute(id))
             "ships" -> nav.navigate(ShipsRoute)
+            "business" -> if (id.isNotBlank()) nav.navigate(BusinessRoute(id))
             else -> nav.navigate(FeedRoute) { popUpTo(nav.graph.findStartDestination().id) { saveState = true }; launchSingleTop = true }
         }
         appVm.notificationOpened()
