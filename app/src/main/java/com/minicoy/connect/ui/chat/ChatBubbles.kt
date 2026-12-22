@@ -340,7 +340,7 @@ private fun VoiceContent(b: BubbleModel, onBubble: Color, mine: Boolean, mediaUr
         Box(
             Modifier.size(40.dp).clip(CircleShape).background(accent.copy(alpha = if (mine) 0.2f else 0.12f))
                 .clickable(enabled = path != null && !b.m.pending && player != null, onClickLabel = if (playing) "Pause" else "Play voice message") {
-                    scope.launch { mediaUrl(path!!)?.let { player!!.toggle(path, it) } }
+                    scope.launch { val url = mediaUrl(path!!); if (url != null) player!!.toggle(path, url) else player!!.unavailable() }
                 },
             contentAlignment = Alignment.Center,
         ) {

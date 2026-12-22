@@ -14,6 +14,7 @@
 - **Crop your photos:** move, zoom and turn your profile and cover photos before saving them.
 - **New light and dark switch:** the sun sets into the sea and comes back up as the moon. Tap it or drag it.
 - New colours for light and dark, cleaner village themes, and new title lettering.
+- **Fixed: voice messages in chat now play.** They were sent correctly but stopped before they could start.
 - Follows the phone's "Remove animations" setting.
 
 ## Minicoy Connect 1.0.0 (versionCode 19), first public release

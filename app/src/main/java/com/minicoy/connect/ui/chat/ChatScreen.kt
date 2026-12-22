@@ -175,7 +175,7 @@ fun ChatScreen(id: String, onBack: () -> Unit, onGroupInfo: () -> Unit, onOpenUs
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
-    val voice = rememberVoicePlayer()
+    val voice = rememberVoicePlayer { vm.showMessage("Couldn\u2019t play that voice message. Check your connection and try again.") }
 
     var menu by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<UiMessage?>(null) }

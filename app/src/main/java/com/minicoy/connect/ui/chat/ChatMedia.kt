@@ -3,6 +3,7 @@ package com.minicoy.connect.ui.chat
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.MediaRecorder
 import android.net.Uri
@@ -15,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.minicoy.connect.data.ChatRepository
@@ -152,18 +154,25 @@ class VoiceRecorder(private val context: Context) {
 }
 
 /** One voice note plays at a time across the chat; streams straight from the private link. */
-class VoicePlayer {
+class VoicePlayer(private val onProblem: () -> Unit = {}) {
     var playingPath by mutableStateOf<String?>(null)
         private set
     var progress by mutableFloatStateOf(0f)
         private set
     var loading by mutableStateOf(false)
         private set
+    private var running by mutableStateOf(false)
     private var player: MediaPlayer? = null
+
+    // Android stops a player that is asked for its length or position before it is prepared.
+    private var ready = false
 
     fun toggle(path: String, url: String) {
         if (playingPath == path) {
-            player?.let { if (it.isPlaying) it.pause() else it.start() }
+            val p = player ?: return
+            if (!ready) return  // still loading; it starts by itself
+            if (running) p.pause() else p.start()
+            running = !running
             return
         }
         release()
@@ -171,32 +180,43 @@ class VoicePlayer {
         loading = true
         val p = MediaPlayer()
         player = p
-        p.setOnPreparedListener { loading = false; it.start() }
-        p.setOnCompletionListener { progress = 0f; playingPath = null; release() }
-        p.setOnErrorListener { _, _, _ -> loading = false; playingPath = null; release(); true }
-        runCatching { p.setDataSource(url); p.prepareAsync() }.onFailure { release(); playingPath = null; loading = false }
+        p.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+        p.setOnPreparedListener { if (player === it) { ready = true; loading = false; it.start(); running = true } }
+        p.setOnCompletionListener { if (player === it) release() }
+        p.setOnErrorListener { mp, _, _ -> if (player === mp) { release(); onProblem() }; true }
+        runCatching { p.setDataSource(url); p.prepareAsync() }.onFailure { release(); onProblem() }
     }
 
-    fun isPlaying(path: String) = playingPath == path && player?.isPlaying == true
+    /** The private link couldn't be made, for example with no signal. */
+    fun unavailable() { release(); onProblem() }
+
+    fun isPlaying(path: String) = playingPath == path && running
 
     /** Called from a frame loop while something plays. */
     fun tick() {
         val p = player ?: return
+        if (!ready) return
         runCatching { if (p.duration > 0) progress = p.currentPosition.toFloat() / p.duration }
     }
 
+    /** Stops and forgets the current note, so tapping it again starts it afresh. */
     fun release() {
-        player?.let { runCatching { it.stop() }; it.release() }
+        val p = player
+        val wasReady = ready
         player = null
+        ready = false; running = false; loading = false
+        playingPath = null
         progress = 0f
+        if (p != null) { if (wasReady) runCatching { p.stop() }; p.release() }
     }
 }
 
 val LocalVoicePlayer = staticCompositionLocalOf<VoicePlayer?> { null }
 
 @Composable
-fun rememberVoicePlayer(): VoicePlayer {
-    val p = remember { VoicePlayer() }
+fun rememberVoicePlayer(onProblem: () -> Unit): VoicePlayer {
+    val problem by rememberUpdatedState(onProblem)
+    val p = remember { VoicePlayer { problem() } }
     DisposableEffect(p) { onDispose { p.release() } }
     return p
 }

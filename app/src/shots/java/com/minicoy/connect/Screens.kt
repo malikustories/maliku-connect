@@ -55,17 +55,6 @@ class Screens {
     @get:Rule val rule = createComposeRule()
     private lateinit var app: MinicoyApp
 
-    /** The real app object, started by hand after the setup a phone does through content providers. */
-    private fun startApp(): MinicoyApp {
-        val base = ApplicationProvider.getApplicationContext<android.app.Application>()
-        val init = Class.forName("com.russhwolf.settings.SettingsInitializer").getDeclaredConstructor().apply { isAccessible = true }.newInstance()
-        init.javaClass.methods.first { it.name == "create" && it.parameterTypes.contentEquals(arrayOf(android.content.Context::class.java)) }.apply { isAccessible = true }.invoke(init, base)
-        return MinicoyApp().also { a ->
-            android.content.ContextWrapper::class.java.getDeclaredMethod("attachBaseContext", android.content.Context::class.java).apply { isAccessible = true }.invoke(a, base)
-            val made = com.minicoy.connect.data.AppContainer(a)
-            MinicoyApp::class.java.getDeclaredField("container").apply { isAccessible = true }.set(a, made)
-        }
-    }
     private val me = Profile(id = "me", fullName = "Sample Islander", username = "sample", village = "Kudehi", bio = "Boats, tuna and long evenings at the jetty.", createdAt = "2026-12-01T10:00:00Z", birthdate = "1995-01-01")
 
     @Before fun prepare() {
@@ -73,7 +62,7 @@ class Screens {
         listOf("http", "https").forEach { System.setProperty("$it.proxyHost", "127.0.0.1"); System.setProperty("$it.proxyPort", "9") }
         com.minicoy.connect.ui.three.setIslandRoofs(VillageThemes.all.values.map { it.primary })
         com.minicoy.connect.ui.three.GlStage.standIn = com.minicoy.connect.ui.three.SoftPainter::paint
-        app = startApp()
+        app = startOfflineApp()
         val cache = OfflineCache(ApplicationProvider.getApplicationContext())
         cache.write("weather", WeatherSnapshot(
             "2026-12-22T12:00", 29.0, 32.0, 63, 16.0, 45, 1, true, 30.0, 28.0, "2026-12-22T06:46", "2026-12-22T18:25", 9.0, 1.0, 7.0, 29.0,
@@ -137,4 +126,16 @@ class Screens {
         com.minicoy.connect.ui.news.NewsScreen(vm, false, {}, {}, islandTop = { com.minicoy.connect.ui.island.IslandHub({}, {}, {}, {}) })
     }; run(1700); shoot("real-island") }
     @Test fun numbers() { show(false, "Funhilol", null) { com.minicoy.connect.ui.island.UsefulNumbersScreen {} }; run(1400); shoot("real-numbers") }
+}
+
+/** The real app object, started by hand after the setup a phone does through content providers. */
+internal fun startOfflineApp(): MinicoyApp {
+    val base = ApplicationProvider.getApplicationContext<android.app.Application>()
+    val init = Class.forName("com.russhwolf.settings.SettingsInitializer").getDeclaredConstructor().apply { isAccessible = true }.newInstance()
+    init.javaClass.methods.first { it.name == "create" && it.parameterTypes.contentEquals(arrayOf(android.content.Context::class.java)) }.apply { isAccessible = true }.invoke(init, base)
+    return MinicoyApp().also { a ->
+        android.content.ContextWrapper::class.java.getDeclaredMethod("attachBaseContext", android.content.Context::class.java).apply { isAccessible = true }.invoke(a, base)
+        val made = com.minicoy.connect.data.AppContainer(a)
+        MinicoyApp::class.java.getDeclaredField("container").apply { isAccessible = true }.set(a, made)
+    }
 }
