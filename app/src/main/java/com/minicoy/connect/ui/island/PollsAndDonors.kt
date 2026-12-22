@@ -33,21 +33,21 @@ import androidx.compose.material.icons.rounded.Chat
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.minicoy.connect.ui.components.AlertDialog
+import com.minicoy.connect.ui.components.DropdownMenu
+import com.minicoy.connect.ui.components.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalIconButton
+import com.minicoy.connect.ui.components.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.minicoy.connect.ui.components.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.minicoy.connect.ui.components.ModalBottomSheet
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
+import com.minicoy.connect.ui.components.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import com.minicoy.connect.ui.components.TextButton
+import com.minicoy.connect.ui.components.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -122,7 +122,7 @@ fun PollsScreen(me: Profile, onBack: () -> Unit, onOpenUser: (String) -> Unit) {
                 when {
                     list == null && error == null -> item { SkeletonCards(2) }
                     list == null -> item { ErrorBanner(error) }
-                    list.isEmpty() -> item { EmptyState("No polls yet", "Ask the island something: best time for a meeting, which game to play on Eid…", ctaLabel = "Create a poll", onCta = { creating = true }) }
+                    list.isEmpty() -> item { EmptyState("No polls yet", "Ask the island something: best time for a meeting, which game to play on Eid…", thing = com.minicoy.connect.ui.three.Thing.Ballot, ctaLabel = "Create a poll", onCta = { creating = true }) }
                     else -> items(list, key = { it.id }) { p ->
                         PollCard(
                             p, mine = p.authorId == me.id, staff = me.isStaff, busy = p.id in voting,
@@ -258,7 +258,7 @@ fun DonorsScreen(me: Profile, onBack: () -> Unit, onOpenUser: (String) -> Unit) 
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 112.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item {
                     Column(
-                        Modifier.fillMaxWidth().islandCard(elevation = 6.dp).background(Color(0xFFD0453F).copy(alpha = 0.10f)).clickable { editing = true }.padding(16.dp),
+                        Modifier.fillMaxWidth().islandCard(elevation = 6.dp).background(MaterialTheme.colorScheme.surface).background(Color(0xFFD0453F).copy(alpha = 0.10f)).clickable { editing = true }.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         val m = mine
@@ -286,7 +286,7 @@ fun DonorsScreen(me: Profile, onBack: () -> Unit, onOpenUser: (String) -> Unit) 
                     all == null -> item { ErrorBanner(error) }
                     else -> {
                         val shown = all.filter { group == null || it.bloodGroup == group }.sortedBy { it.village != me.village }
-                        if (shown.isEmpty()) item { EmptyState(if (group == null) "No donors yet" else "No $group donors yet", "Be the first: tap \"Become a donor\" above.", icon = LineIcons.Drop) }
+                        if (shown.isEmpty()) item { EmptyState(if (group == null) "No donors yet" else "No $group donors yet", "Be the first: tap \"Become a donor\" above.", thing = com.minicoy.connect.ui.three.Thing.Drop, icon = LineIcons.Drop) }
                         items(shown, key = { it.userId }) { d -> DonorRow(d, onCall = { dial(context, d.phone) }, onWhatsApp = { openWhatsApp(context, d.phone) }, onOpen = { onOpenUser(d.userId) }) }
                     }
                 }

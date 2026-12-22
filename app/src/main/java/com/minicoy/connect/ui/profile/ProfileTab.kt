@@ -1,5 +1,6 @@
 package com.minicoy.connect.ui.profile
 
+import com.minicoy.connect.ui.sea.islandPage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,7 +22,7 @@ import com.minicoy.connect.ui.components.PrimaryButton
 /** Full-screen states for the app root: loading spinner and "can't load" with retry. */
 @Composable
 fun CenteredMessage(title: String, body: String? = null, action: String? = null, onAction: () -> Unit = {}) {
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(24.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().islandPage().padding(24.dp), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
             if (body != null) {

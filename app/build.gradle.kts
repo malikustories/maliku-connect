@@ -40,8 +40,8 @@ android {
         applicationId = "com.minicoy.connect"
         minSdk = 26
         targetSdk = 37
-        versionCode = 19
-        versionName = "1.0.0"
+        versionCode = 20
+        versionName = "1.1.0"
 
         buildConfigField("String", "SUPABASE_URL", "\"${localProp("supabase.url")}\"")
         buildConfigField("String", "SUPABASE_KEY", "\"${localProp("supabase.key")}\"")
@@ -121,4 +121,24 @@ dependencies {
     implementation(libs.firebase.crashlytics)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
+}
+
+// Screen pictures without a phone: gradlew :app:testDebugUnitTest -Pshots
+// Kept out of normal builds, so nothing here is ever part of the app.
+if (project.hasProperty("shots")) {
+    android.sourceSets.getByName("test").kotlin.directories.add("src/shots/java")
+    android.testOptions.unitTests.isIncludeAndroidResources = true
+    android.testOptions.unitTests.all {
+        it.maxHeapSize = "2g"
+        it.systemProperty("maven.repo.local", "D:/AndroidDev/m2")
+        it.systemProperty("robolectric.graphicsMode", "NATIVE")
+        it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+        it.systemProperty("shots.dir", rootProject.file("build/shots").path)
+    }
+    dependencies {
+        "testImplementation"("org.robolectric:robolectric:4.18")
+        "testImplementation"(platform(libs.compose.bom))
+        "testImplementation"("androidx.compose.ui:ui-test-junit4")
+        "debugImplementation"("androidx.compose.ui:ui-test-manifest")
+    }
 }

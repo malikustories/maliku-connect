@@ -1,5 +1,6 @@
 package com.minicoy.connect.ui.directory
 
+import com.minicoy.connect.ui.sea.islandPage
 import com.minicoy.connect.ui.motion.SkeletonCards
 import com.minicoy.connect.ui.components.TopBarButton
 import com.minicoy.connect.ui.components.IslandChip
@@ -31,9 +32,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.minicoy.connect.ui.components.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
+import com.minicoy.connect.ui.components.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -165,7 +166,7 @@ fun EditListingScreen(id: String?, me: Profile, onClose: () -> Unit) {
 
     Column(
         Modifier.fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .islandPage()
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding(),

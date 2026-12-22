@@ -1,5 +1,6 @@
 package com.minicoy.connect.ui
 
+import com.minicoy.connect.ui.sea.islandPage
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -30,7 +31,7 @@ import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.minicoy.connect.ui.components.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -84,7 +85,7 @@ fun RemoteGates(isAdmin: Boolean) {
 @Composable
 private fun FullGate(icon: @Composable () -> Unit, title: String, body: String, action: (@Composable () -> Unit)?) {
     Box(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).clickable(enabled = true, onClick = {}),
+        Modifier.fillMaxSize().islandPage().clickable(enabled = true, onClick = {}),
         contentAlignment = Alignment.Center,
     ) {
         Column(

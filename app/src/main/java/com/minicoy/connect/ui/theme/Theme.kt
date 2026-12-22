@@ -34,7 +34,7 @@ private val MinicoyColors = lightColorScheme(
     onSurfaceVariant = TextSecondary,
     surfaceContainerLowest = SurfaceWhite,
     surfaceContainerLow = SandLow,
-    surfaceContainer = SurfaceWhite,
+    surfaceContainer = Color(0xFFFFFCF5),
     surfaceContainerHigh = SandDeep,
     surfaceContainerHighest = SandDeepest,
     inverseSurface = OceanNavy,
@@ -48,7 +48,7 @@ private val MinicoyDarkColors = darkColorScheme(
     primary = LagoonGlow,
     onPrimary = NightOcean,
     primaryContainer = LagoonNight,
-    onPrimaryContainer = Color(0xFFC7EEF0),
+    onPrimaryContainer = Color(0xFFCDF7F5),
     secondary = Moonlight,
     onSecondary = NightOcean,
     secondaryContainer = NightSurfaceHigh,
@@ -60,23 +60,23 @@ private val MinicoyDarkColors = darkColorScheme(
     surface = NightSurface,
     onSurface = Moonlight,
     surfaceVariant = NightSurfaceHigh,
-    onSurfaceVariant = Moonlight.copy(alpha = 0.66f),
+    onSurfaceVariant = Moonlight.copy(alpha = 0.70f),
     surfaceContainerLowest = NightOcean,
-    surfaceContainerLow = Color(0xFF0E1C27),
+    surfaceContainerLow = Color(0xFF0A1B29),
     surfaceContainer = NightSurface,
     surfaceContainerHigh = NightSurfaceHigh,
     inverseSurface = Moonlight,
     inverseOnSurface = NightOcean,
-    surfaceContainerHighest = NightSurfaceHigh,
-    outline = Color.White.copy(alpha = 0.14f),
+    surfaceContainerHighest = Color(0xFF1D4058),
+    outline = Color.White.copy(alpha = 0.16f),
     outlineVariant = Color.White.copy(alpha = 0.07f),
     error = CoralNight,
 )
 
 private val MinicoyShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(18.dp),
     large = RoundedCornerShape(24.dp),
     extraLarge = RoundedCornerShape(32.dp),
 )
@@ -130,8 +130,10 @@ fun MinicoyTheme(
             colorScheme = scheme,
             typography = MinicoyTypography,
             shapes = MinicoyShapes,
-            content = content,
-        )
+        ) {
+            // Everything tappable gives under the finger and spreads a ring of water.
+            CompositionLocalProvider(androidx.compose.foundation.LocalIndication provides com.minicoy.connect.ui.motion.WaterTouch(scheme.primary), content = content)
+        }
     }
 }
 
@@ -145,39 +147,44 @@ private fun villageScheme(base: androidx.compose.material3.ColorScheme, v: Villa
     // The secondary often is plain white or black; mix it with the primary so it still carries the village.
     val second = if (v.secondary.luminance() > 0.9f || v.secondary.luminance() < 0.02f) v.tertiary else v.secondary
     return if (dark) {
-        val ink = Color(0xFF0B1016)
+        val ink = Color(0xFF05121D)
+        // Warm colours mixed into night blue turn brown, so they only get a trace; cool ones can take more.
+        val k = if (v.primary.blue > v.primary.red * 0.62f) 1f else 0.42f
         base.copy(
             primary = p, onPrimary = ink,
-            primaryContainer = lerp(ink, v.primary, 0.32f), onPrimaryContainer = lerp(p, Color.White, 0.7f),
-            secondary = lerp(second, Color.White, 0.35f), onSecondary = ink,
-            secondaryContainer = lerp(ink, second, 0.30f), onSecondaryContainer = lerp(second, Color.White, 0.75f),
+            primaryContainer = lerp(Color(0xFF0E2538), v.primary, 0.30f), onPrimaryContainer = lerp(p, Color.White, 0.72f),
+            secondary = lerp(second, Color.White, 0.45f), onSecondary = ink,
+            secondaryContainer = lerp(Color(0xFF0E2538), second, 0.26f), onSecondaryContainer = lerp(second, Color.White, 0.78f),
             tertiary = lerp(v.tertiary, Color.White, 0.3f),
-            background = lerp(ink, v.primary, 0.10f),
-            surface = lerp(Color(0xFF131A22), v.primary, 0.12f),
-            surfaceVariant = lerp(Color(0xFF1B242E), v.primary, 0.16f),
-            surfaceContainerLowest = lerp(ink, v.primary, 0.06f),
-            surfaceContainerLow = lerp(Color(0xFF10161D), v.primary, 0.10f),
-            surfaceContainer = lerp(Color(0xFF131A22), v.primary, 0.12f),
-            surfaceContainerHigh = lerp(Color(0xFF1B242E), v.primary, 0.16f),
-            surfaceContainerHighest = lerp(Color(0xFF222C37), v.primary, 0.18f),
-            outline = lerp(Color.White, v.primary, 0.5f).copy(alpha = 0.18f),
-            outlineVariant = lerp(Color.White, v.primary, 0.5f).copy(alpha = 0.09f),
+            background = lerp(ink, v.primary, 0.06f * k),
+            surface = lerp(Color(0xFF0D2233), v.primary, 0.08f * k),
+            surfaceVariant = lerp(Color(0xFF16344A), v.primary, 0.10f * k),
+            surfaceContainerLowest = lerp(ink, v.primary, 0.04f * k),
+            surfaceContainerLow = lerp(Color(0xFF0A1B29), v.primary, 0.07f * k),
+            surfaceContainer = lerp(Color(0xFF0D2233), v.primary, 0.08f * k),
+            surfaceContainerHigh = lerp(Color(0xFF16344A), v.primary, 0.10f * k),
+            surfaceContainerHighest = lerp(Color(0xFF1D4058), v.primary, 0.12f * k),
+            outline = lerp(Color.White, v.primary, 0.5f).copy(alpha = 0.20f),
+            outlineVariant = lerp(Color.White, v.primary, 0.5f).copy(alpha = 0.10f),
         )
     } else {
-        val paper = Color(0xFFFCFBF8)
+        // Cream under a blue or pink turns grey, so cool villages get a clean white beach.
+        val cool = v.primary.blue > v.primary.red * 0.62f
+        val blue = v.primary.blue > v.primary.red
+        val paper = if (cool) Color.White else Color(0xFFFFF9EE)
         base.copy(
             primary = p, onPrimary = Color.White,
-            primaryContainer = lerp(Color.White, v.primary, 0.18f), onPrimaryContainer = lerp(p, Color.Black, 0.45f),
+            primaryContainer = lerp(Color.White, v.primary, 0.24f), onPrimaryContainer = lerp(p, Color.Black, 0.45f),
             secondary = lerp(second, Color.Black, 0.25f), onSecondary = Color.White,
             secondaryContainer = lerp(Color.White, second, 0.16f), onSecondaryContainer = lerp(second, Color.Black, 0.55f),
             tertiary = v.tertiary,
-            background = lerp(paper, v.primary, 0.09f),
+            background = lerp(paper, v.primary, if (blue) 0.10f else 0.05f),
             surface = lerp(Color.White, v.primary, 0.025f),
             surfaceVariant = lerp(paper, v.primary, 0.14f),
             surfaceContainerLowest = Color.White,
             surfaceContainerLow = lerp(Color.White, v.primary, 0.05f),
             surfaceContainer = lerp(Color.White, v.primary, 0.03f),
-            surfaceContainerHigh = lerp(paper, v.primary, 0.14f),
+            surfaceContainerHigh = lerp(paper, v.primary, 0.13f),
             surfaceContainerHighest = lerp(paper, v.primary, 0.2f),
             outline = lerp(OceanNavy, v.primary, 0.5f).copy(alpha = 0.16f),
             outlineVariant = lerp(OceanNavy, v.primary, 0.5f).copy(alpha = 0.08f),

@@ -40,7 +40,7 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import com.minicoy.connect.ui.components.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -88,7 +88,7 @@ fun NewsScreen(
                 item(key = "header") {
                     Column {
                         Spacer(Modifier.height(16.dp))
-                        WaveHeader("Island", subtitle = "News, events, ship times and notices", illustration = LineIcons.News, motion = IconMotion.Megaphone)
+                        WaveHeader("Island", subtitle = "News, events, ship times and notices")
                         Spacer(Modifier.height(16.dp))
                         islandTop()
                         Spacer(Modifier.height(20.dp))

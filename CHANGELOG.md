@@ -1,5 +1,21 @@
 # Changelog
 
+## Minicoy Connect 1.1.0 (versionCode 20): the island redesign
+
+- **A beach under every screen:** pixel waves wash in at the bottom, ripple where you touch and rise as you
+  scroll. At night they glow blue, like the plankton on Lakshadweep's beaches.
+- **Minicoy in 3D:** the island with its lighthouse, palms and eleven village roofs on the opening screen,
+  the login page and the Island tab. Spin it, tip it, tap it. Small 3D objects on tiles and empty screens.
+- **New opening:** the logo turns over and becomes the island; one big wave uncovers the app.
+- **Playful login:** throw the beach toys, tilt the phone to roll them, and feel the beach answer as you type.
+- **Drag-outs:** long posts, news, ship notices, help and the next hours of weather pull out like drawers.
+- **Buttons with a feel:** solid keys that sink under the finger, each with its own little scene when tapped.
+- **New tab bar:** a buoy that leaps between tabs and can be dragged.
+- **Crop your photos:** move, zoom and turn your profile and cover photos before saving them.
+- **New light and dark switch:** the sun sets into the sea and comes back up as the moon. Tap it or drag it.
+- New colours for light and dark, cleaner village themes, and new title lettering.
+- Follows the phone's "Remove animations" setting.
+
 ## Minicoy Connect 1.0.0 (versionCode 19), first public release
 
 The test builds were numbered up to 1.14.1 (versionCode 18). This is the first release for

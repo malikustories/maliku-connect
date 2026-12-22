@@ -1,5 +1,8 @@
 package com.minicoy.connect.ui.weather
 
+import androidx.compose.material3.MaterialTheme
+import com.minicoy.connect.ui.components.islandCard
+import com.minicoy.connect.ui.sea.islandPage
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -117,7 +120,8 @@ class WeatherViewModel(private val repo: WeatherRepository) : ViewModel() {
 
 private val Ink = Color.White
 private fun weatherText(size: TextUnit, weight: FontWeight = FontWeight.Normal, line: TextUnit = size * 1.3f, spacing: TextUnit = 0.sp) =
-    TextStyle(fontFamily = PlusJakarta, fontWeight = weight, fontSize = size, lineHeight = line, letterSpacing = spacing)
+    TextStyle(fontFamily = PlusJakarta, fontWeight = weight, fontSize = size, lineHeight = line, letterSpacing = spacing,
+        shadow = androidx.compose.ui.graphics.Shadow(Color(0x660A2A55), Offset(0f, 2f), 9f))
 
 private fun deg(v: Double) = "${v.roundToInt()}°"
 private fun hourLabel(iso: String) = runCatching {
@@ -186,17 +190,17 @@ private fun Stat(icon: ImageVector, label: String, value: String, delay: Int, di
             .drawBehind {
                 if (divider) drawLine(Color.White.copy(alpha = 0.14f), Offset(0f, 0f), Offset(0f, size.height), 1.dp.toPx())
             }
-            .padding(horizontal = 10.dp),
+            .padding(horizontal = 7.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, null, tint = Ink.copy(alpha = 0.72f), modifier = Modifier.size(13.dp))
-            Spacer(Modifier.width(5.dp))
-            Text(label, style = weatherText(11.sp), color = Ink.copy(alpha = 0.72f), maxLines = 1)
+            Icon(icon, null, tint = Ink.copy(alpha = 0.72f), modifier = Modifier.size(11.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(label, style = weatherText(10.5.sp), color = Ink.copy(alpha = 0.72f), maxLines = 1)
         }
         // The unit is drawn smaller so values like "13 km/h" fit narrow phones without being cut off.
         Row(verticalAlignment = Alignment.Bottom) {
-            RiseText(value, weatherText(17.sp, FontWeight.Medium), Ink, delayMillis = delay)
+            RiseText(value, weatherText(16.sp, FontWeight.Medium), Ink, delayMillis = delay)
             if (unit.isNotEmpty()) Text(unit, style = weatherText(11.sp), color = Ink.copy(alpha = 0.8f), maxLines = 1, modifier = Modifier.padding(start = 2.dp, bottom = 2.dp))
         }
     }
@@ -204,9 +208,57 @@ private fun Stat(icon: ImageVector, label: String, value: String, delay: Int, di
 
 // ---------------------------------------------------------------------------- compact card (Feed)
 
-/** Live Minicoy weather at the top of the Feed. Tap for the full card. */
+/**
+ * Live Minicoy weather at the top of the Feed. Tap for the full card, or drag the tab below it to
+ * slide out the next hours and today's sea.
+ */
 @Composable
 fun WeatherHero(vm: WeatherViewModel, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val s by vm.state.collectAsStateWithLifecycle()
+    val drawer = com.minicoy.connect.ui.components.rememberDragOutState()
+    val snap = s.snapshot
+    Box(modifier) {
+        if (snap != null && snap.hours.isNotEmpty()) androidx.compose.foundation.layout.Column(
+            Modifier.padding(start = 30.dp, end = 30.dp, top = 214.dp).fillMaxWidth()
+                .islandCard(RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp), 8.dp)
+                .background(MaterialTheme.colorScheme.surface).padding(start = 12.dp, end = 12.dp, top = 32.dp),
+        ) {
+            com.minicoy.connect.ui.components.DragOut(drawer, openLabel = "Pull for the next hours", closeLabel = "Push back") { HoursDrawer(snap) }
+        }
+        SkyCard(vm, onOpen)
+    }
+}
+
+@Composable
+private fun HoursDrawer(snap: WeatherSnapshot) {
+    val ink = MaterialTheme.colorScheme.onSurface; val soft = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        snap.hours.take(6).forEachIndexed { i, h ->
+            val icon = iconFor(h.code, h.isDay)
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(if (i == 0) "Now" else hourLabel(h.time), style = MaterialTheme.typography.labelSmall, color = soft)
+                Icon(icon, null, tint = if (iconTint(icon) == Ink) MaterialTheme.colorScheme.primary else com.minicoy.connect.ui.theme.SunGold, modifier = Modifier.size(22.dp))
+                Text(deg(if (i == 0) snap.temp else h.temp), style = MaterialTheme.typography.titleSmall, color = ink)
+            }
+        }
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        listOf(
+            LineIcons.Thermo to ("Sea " + (snap.seaTemp?.let { deg(it) } ?: "--")),
+            LineIcons.Sunrise to clockLabel(snap.sunrise),
+            LineIcons.Sunset to clockLabel(snap.sunset),
+        ).forEach { (icon, text) ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                Text(text, style = MaterialTheme.typography.labelMedium, color = ink, modifier = Modifier.padding(start = 5.dp))
+            }
+        }
+    }
+}
+
+/** The sky itself. */
+@Composable
+private fun SkyCard(vm: WeatherViewModel, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val s by vm.state.collectAsStateWithLifecycle()
     val snap = s.snapshot
     val day = snap?.isDay ?: fallbackDay()
@@ -257,7 +309,7 @@ fun WeatherHero(vm: WeatherViewModel, onOpen: () -> Unit, modifier: Modifier = M
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                             )
                         } else {
-                            Stat(LineIcons.Drop, "Humidity", "${snap.humidity}%", 80, false, Modifier.weight(1f))
+                            Stat(LineIcons.Drop, "Humidity", "${snap.humidity}%", 80, false, Modifier.weight(1.22f))
                             Stat(LineIcons.Wind, "Wind", "${snap.windKmh.roundToInt()}", 140, true, Modifier.weight(1f), unit = "km/h")
                             Stat(LineIcons.Waves, "Waves", snap.waveM?.let { "%.1f m".format(Locale.ENGLISH, it) } ?: "--", 200, true, Modifier.weight(1f))
                             Stat(LineIcons.Thermo, "Feels", deg(snap.feels), 260, true, Modifier.weight(1f))
@@ -289,7 +341,7 @@ fun WeatherScreen(vm: WeatherViewModel, onBack: () -> Unit) {
     val wide = config.screenWidthDp > config.screenHeightDp && config.screenHeightDp < 600
 
     Box(
-        Modifier.fillMaxSize().background(androidx.compose.material3.MaterialTheme.colorScheme.background).drawBehind {
+        Modifier.fillMaxSize().islandPage().drawBehind {
             // Ambient glow behind the card
             drawCircle(
                 Brush.radialGradient(listOf(glow.copy(alpha = 0.35f), Color.Transparent), Offset(size.width / 2, size.height * 0.45f), size.maxDimension * 0.6f),

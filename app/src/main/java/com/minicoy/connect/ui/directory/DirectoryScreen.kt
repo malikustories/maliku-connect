@@ -44,13 +44,13 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.minicoy.connect.ui.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import com.minicoy.connect.ui.components.TextButton
+import com.minicoy.connect.ui.components.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -93,7 +93,7 @@ fun DirectoryScreen(
             ) {
                 item(key = "header") {
                     Spacer(Modifier.height(16.dp))
-                    WaveHeader("Market", subtitle = "Shops, services and people on Maliku", illustration = LineIcons.Store, motion = IconMotion.Awning)
+                    WaveHeader("Market", subtitle = "Shops, services and people on Maliku", thing = com.minicoy.connect.ui.three.Thing.Shop)
                     Spacer(Modifier.height(16.dp))
                     marketTop()
                     Column(Modifier.padding(horizontal = 24.dp)) {
@@ -220,7 +220,7 @@ private fun SearchField(value: String, onValueChange: (String) -> Unit, onClear:
     OutlinedTextField(
         value = value,
         onValueChange = { onValueChange(it.take(60)) },
-        placeholder = { Text("Search fish, doctor, boat, a name…") },
+        placeholder = { Text("Search fish, doctor, boat…") },
         leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
         trailingIcon = {
             if (value.isNotEmpty()) IconButton(onClick = onClear) { Icon(Icons.Rounded.Close, contentDescription = "Clear search") }

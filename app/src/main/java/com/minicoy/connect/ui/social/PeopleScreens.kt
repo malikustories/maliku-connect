@@ -1,5 +1,6 @@
 package com.minicoy.connect.ui.social
 
+import com.minicoy.connect.ui.sea.islandPage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,18 +29,18 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.Button
+import com.minicoy.connect.ui.components.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.minicoy.connect.ui.components.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.minicoy.connect.ui.components.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import com.minicoy.connect.ui.components.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -92,7 +93,7 @@ fun SubScreen(
     trailing: (@Composable () -> Unit)? = null,
     content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit,
 ) {
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
+    Column(Modifier.fillMaxSize().islandPage().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             TopBarButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack)
             Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).padding(start = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -138,9 +139,9 @@ fun PersonListRow(
         else if (person.id != myId && onFollow != null) {
             val label = when (person.myStatus) { "accepted" -> "Following"; "pending" -> "Requested"; else -> "Follow" }
             if (person.myStatus == null) {
-                Button(onClick = onFollow, shape = RoundedCornerShape(12.dp), contentPadding = PaddingValues(horizontal = 16.dp), modifier = Modifier.pressScale()) { Text(label) }
+                Button(onClick = onFollow, shape = RoundedCornerShape(18.dp), contentPadding = PaddingValues(horizontal = 16.dp), modifier = Modifier.pressScale()) { Text(label) }
             } else {
-                OutlinedButton(onClick = onFollow, shape = RoundedCornerShape(12.dp), contentPadding = PaddingValues(horizontal = 16.dp), modifier = Modifier.pressScale()) { Text(label) }
+                OutlinedButton(onClick = onFollow, shape = RoundedCornerShape(18.dp), contentPadding = PaddingValues(horizontal = 16.dp), modifier = Modifier.pressScale()) { Text(label) }
             }
         }
     }
@@ -239,7 +240,7 @@ fun PeopleListScreen(kind: String, id: String, myId: String, onBack: () -> Unit,
                             onOpen = { onOpenUser(p.id) },
                             onFollow = { vm.toggle(p) },
                             trailing = if (kind == "followers" && id == myId) ({
-                                OutlinedButton(onClick = { vm.removeFollower(p) }, shape = RoundedCornerShape(12.dp)) { Text("Remove") }
+                                OutlinedButton(onClick = { vm.removeFollower(p) }, shape = RoundedCornerShape(18.dp)) { Text("Remove") }
                             }) else null,
                         )
                     }
@@ -384,8 +385,8 @@ fun FollowRequestsScreen(myId: String, onBack: () -> Unit, onOpenUser: (String) 
                 else -> items(s.requests, key = { it.id }) { p ->
                     PersonListRow(p, myId, onOpen = { onOpenUser(p.id) }, onFollow = null, trailing = {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { vm.respond(p, true) }, shape = RoundedCornerShape(12.dp), contentPadding = PaddingValues(horizontal = 14.dp)) { Text("Accept") }
-                            OutlinedButton(onClick = { vm.respond(p, false) }, shape = RoundedCornerShape(12.dp), contentPadding = PaddingValues(horizontal = 14.dp)) { Text("Decline") }
+                            Button(onClick = { vm.respond(p, true) }, shape = RoundedCornerShape(18.dp), contentPadding = PaddingValues(horizontal = 14.dp)) { Text("Accept") }
+                            OutlinedButton(onClick = { vm.respond(p, false) }, shape = RoundedCornerShape(18.dp), contentPadding = PaddingValues(horizontal = 14.dp)) { Text("Decline") }
                         }
                     })
                 }
@@ -488,7 +489,7 @@ private fun ActivityRow(a: ActivityItem, onOpen: () -> Unit, onActor: () -> Unit
         }
         if (a.kind == "follow_request") {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Button(onClick = { onRespond(true) }, shape = RoundedCornerShape(12.dp), contentPadding = PaddingValues(horizontal = 12.dp)) { Text("Accept") }
+                Button(onClick = { onRespond(true) }, shape = RoundedCornerShape(18.dp), contentPadding = PaddingValues(horizontal = 12.dp)) { Text("Accept") }
                 IconButton(onClick = { onRespond(false) }) { Icon(Icons.Rounded.Close, "Decline") }
             }
         } else if (a.postImage != null) {

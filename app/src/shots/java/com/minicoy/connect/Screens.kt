@@ -1,0 +1,140 @@
+package com.minicoy.connect
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.test.core.app.ApplicationProvider
+import com.minicoy.connect.data.OfflineCache
+import com.minicoy.connect.data.WeatherHour
+import com.minicoy.connect.data.WeatherSnapshot
+import com.minicoy.connect.data.model.FeedPost
+import com.minicoy.connect.data.model.Profile
+import com.minicoy.connect.ui.feed.FeedScreen
+import com.minicoy.connect.ui.feed.FeedViewModel
+import com.minicoy.connect.ui.motion.BuoyNavBar
+import com.minicoy.connect.ui.motion.LineIcons
+import com.minicoy.connect.ui.motion.NavTab
+import com.minicoy.connect.ui.motion.ProvideIdleClock
+import com.minicoy.connect.ui.sea.ProvideShore
+import com.minicoy.connect.ui.sea.islandPage
+import com.minicoy.connect.ui.theme.MinicoyTheme
+import com.minicoy.connect.ui.theme.VillagePageBackground
+import com.minicoy.connect.ui.theme.VillageThemes
+import com.minicoy.connect.ui.weather.WeatherHero
+import com.minicoy.connect.ui.weather.WeatherViewModel
+import java.io.File
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Real screens with made-up sample data and no network, drawn to build/shots. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = android.app.Application::class, qualifiers = "w360dp-h800dp-xhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class Screens {
+    @get:Rule val rule = createComposeRule()
+    private lateinit var app: MinicoyApp
+
+    /** The real app object, started by hand after the setup a phone does through content providers. */
+    private fun startApp(): MinicoyApp {
+        val base = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val init = Class.forName("com.russhwolf.settings.SettingsInitializer").getDeclaredConstructor().apply { isAccessible = true }.newInstance()
+        init.javaClass.methods.first { it.name == "create" && it.parameterTypes.contentEquals(arrayOf(android.content.Context::class.java)) }.apply { isAccessible = true }.invoke(init, base)
+        return MinicoyApp().also { a ->
+            android.content.ContextWrapper::class.java.getDeclaredMethod("attachBaseContext", android.content.Context::class.java).apply { isAccessible = true }.invoke(a, base)
+            val made = com.minicoy.connect.data.AppContainer(a)
+            MinicoyApp::class.java.getDeclaredField("container").apply { isAccessible = true }.set(a, made)
+        }
+    }
+    private val me = Profile(id = "me", fullName = "Sample Islander", username = "sample", village = "Kudehi", bio = "Boats, tuna and long evenings at the jetty.", createdAt = "2026-12-01T10:00:00Z", birthdate = "1995-01-01")
+
+    @Before fun prepare() {
+        // Nothing here may reach the live server.
+        listOf("http", "https").forEach { System.setProperty("$it.proxyHost", "127.0.0.1"); System.setProperty("$it.proxyPort", "9") }
+        com.minicoy.connect.ui.three.setIslandRoofs(VillageThemes.all.values.map { it.primary })
+        com.minicoy.connect.ui.three.GlStage.standIn = com.minicoy.connect.ui.three.SoftPainter::paint
+        app = startApp()
+        val cache = OfflineCache(ApplicationProvider.getApplicationContext())
+        cache.write("weather", WeatherSnapshot(
+            "2026-12-22T12:00", 29.0, 32.0, 63, 16.0, 45, 1, true, 30.0, 28.0, "2026-12-22T06:46", "2026-12-22T18:25", 9.0, 1.0, 7.0, 29.0,
+            List(6) { WeatherHour("2026-12-22T${12 + it}:00", if (it > 3) 3 else 1, true, 29.0 - it * 0.3) }, System.currentTimeMillis(),
+        ))
+        val long = "The evening race starts from the south jetty at five. All eleven boats are entered this year, and the crews want everyone on the beach early. Bring water and a hat, keep the slip clear for the boats, and please leave your bikes by the school so the road stays open. After the race there is tea for everyone at the club, and the prizes are given before Maghrib."
+        cache.write("feed", listOf(
+            FeedPost("p1", "a", long, village = "Aloodi", createdAt = "2026-12-22T05:00:00Z", authorName = "Sample Person", authorUsername = "sample_one", likeCount = 24, commentCount = 6, likedByMe = true),
+            FeedPost("p2", "b", "Fresh yellowfin at the north jetty this morning.", village = "Sedivalu", createdAt = "2026-12-22T03:00:00Z", authorName = "Another Sample", authorUsername = "sample_two", likeCount = 9, commentCount = 2),
+        ))
+    }
+
+    private fun shoot(name: String) {
+        val file = File(System.getProperty("shots.dir")!!, "$name.png").apply { parentFile!!.mkdirs() }
+        file.outputStream().use { rule.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+    private fun run(millis: Int) { var t = 0; while (t < millis) { rule.mainClock.advanceTimeBy(48); Thread.sleep(8); t += 48 } }
+
+    private fun show(dark: Boolean, village: String?, tab: Int?, content: @Composable () -> Unit) {
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            val here = androidx.compose.ui.platform.LocalContext.current
+            val wrapped = androidx.compose.runtime.remember { object : android.content.ContextWrapper(here) { override fun getApplicationContext(): android.content.Context = app } }
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalContext provides wrapped) { MinicoyTheme(dark, village = VillageThemes.of(village)) { ProvideIdleClock { ProvideShore { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                val shore = com.minicoy.connect.ui.sea.LocalShore.current
+                androidx.compose.runtime.LaunchedEffect(Unit) { shore?.tideAt(if (tab != null) 126f else 46f) }
+                Box(Modifier.fillMaxSize().islandPage()) {
+                    if (tab != null) VillageThemes.of(village)?.let { VillagePageBackground(it) }
+                    Box(Modifier.fillMaxSize().padding(bottom = if (tab != null) 98.dp else 0.dp)) { content() }
+                    if (tab != null) Box(Modifier.align(Alignment.BottomCenter)) {
+                        BuoyNavBar(listOf(NavTab("Home", LineIcons.Home), NavTab("Island", LineIcons.News), NavTab("Market", LineIcons.Store), NavTab("Chats", LineIcons.Chat, 3), NavTab("Profile", LineIcons.User)), tab, 0, {})
+                    }
+                }
+            } } } } }
+        }
+    }
+
+    @Composable private fun Feed() {
+        val c = app.container
+        val vm: FeedViewModel = viewModel { FeedViewModel(c.feedRepository, c.offlineCache) }
+        val weather: WeatherViewModel = viewModel { WeatherViewModel(c.weatherRepository) }
+        FeedScreen(vm, me, {}, {}, weather = { WeatherHero(weather, {}) })
+    }
+
+    @Test fun home() { show(false, null, 0) { Feed() }; run(1700); shoot("real-home"); rule.onAllNodesWithText("Pull for the next hours", useUnmergedTree = true).onFirst().performClick(); run(900); shoot("real-home-open") }
+    @Test fun homeNight() { show(true, "Aloodi", 0) { Feed() }; run(1700); shoot("real-home-night") }
+    @Test fun profile() { show(false, "Kudehi", 4) { com.minicoy.connect.ui.social.MyProfileTab(me, {}, {}, {}, {}, { _, _ -> }, {}) }; run(1700); shoot("real-profile") }
+    @Test fun settings() { show(false, "Sedivalu", null) { com.minicoy.connect.ui.social.SettingsScreen(me, {}, {}, {}, {}, {}) }; run(1200); shoot("real-settings") }
+    @Test fun help() { show(true, null, null) { com.minicoy.connect.ui.social.HelpScreen {} }; run(1200); rule.onAllNodesWithContentDescription("Pull to read", useUnmergedTree = true).onFirst().performClick(); run(900); shoot("real-help") }
+    @Test fun prayer() { show(false, null, null) { com.minicoy.connect.ui.island.PrayerScreen {} }; run(1200); shoot("real-prayer") }
+    @Test fun login() { show(false, null, null) { com.minicoy.connect.ui.auth.AuthFlow() }; run(3600); shoot("real-login"); rule.onAllNodesWithText("I already have an account", useUnmergedTree = true).onFirst().performClick(); run(1800); shoot("real-login-form") }
+    @Test fun compose() { show(false, "Bada", null) { com.minicoy.connect.ui.feed.ComposePostScreen(me) {} }; run(1200); shoot("real-compose") }
+    @Test fun market() { show(false, "Kendiparty", 2) {
+        val c = app.container
+        val vm: com.minicoy.connect.ui.directory.DirectoryViewModel = viewModel { com.minicoy.connect.ui.directory.DirectoryViewModel(c.directoryRepository, com.minicoy.connect.ui.directory.RecentSearches(app), c.offlineCache) }
+        com.minicoy.connect.ui.directory.DirectoryScreen(vm, "me", {}, {}, marketTop = { com.minicoy.connect.ui.market.MarketSections({}, {}, {}) })
+    }; run(1700); shoot("real-market") }
+    @Test fun island() { show(true, "Kudehi", 1) {
+        val c = app.container
+        val vm: com.minicoy.connect.ui.news.NewsViewModel = viewModel { com.minicoy.connect.ui.news.NewsViewModel(c.announcementRepository, c.offlineCache) }
+        com.minicoy.connect.ui.news.NewsScreen(vm, false, {}, {}, islandTop = { com.minicoy.connect.ui.island.IslandHub({}, {}, {}, {}) })
+    }; run(1700); shoot("real-island") }
+    @Test fun numbers() { show(false, "Funhilol", null) { com.minicoy.connect.ui.island.UsefulNumbersScreen {} }; run(1400); shoot("real-numbers") }
+}

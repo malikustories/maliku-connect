@@ -1,5 +1,6 @@
 package com.minicoy.connect.ui.directory
 
+import com.minicoy.connect.ui.sea.islandPage
 import com.minicoy.connect.R
 import androidx.compose.ui.res.painterResource
 import com.minicoy.connect.ui.motion.SkeletonCards
@@ -40,19 +41,19 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Verified
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import com.minicoy.connect.ui.components.AlertDialog
+import com.minicoy.connect.ui.components.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.minicoy.connect.ui.components.DropdownMenu
+import com.minicoy.connect.ui.components.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.minicoy.connect.ui.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.minicoy.connect.ui.components.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -181,7 +182,7 @@ fun EntryDetailScreen(
     val isOwner = entry?.ownerId == myId
     val canManage = isOwner || isStaff
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Box(Modifier.fillMaxSize().islandPage()) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 TopBarButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack)
@@ -254,7 +255,7 @@ private fun Details(entry: DirectoryEntry, isOwner: Boolean, onMessage: () -> Un
     Spacer(Modifier.height(8.dp))
     CategoryIcon(cat, 72.dp)
     Spacer(Modifier.height(16.dp))
-    Text(entry.name, style = MaterialTheme.typography.headlineLarge)
+    Text(entry.name, style = MaterialTheme.typography.headlineMedium)
     Spacer(Modifier.height(8.dp))
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(

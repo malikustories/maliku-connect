@@ -1,5 +1,6 @@
 package com.minicoy.connect.ui.news
 
+import com.minicoy.connect.ui.sea.islandPage
 import com.minicoy.connect.ui.motion.SkeletonCards
 import com.minicoy.connect.ui.components.TopBarButton
 import com.minicoy.connect.ui.components.IslandChip
@@ -31,17 +32,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material3.AlertDialog
+import com.minicoy.connect.ui.components.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.minicoy.connect.ui.components.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
+import com.minicoy.connect.ui.components.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.minicoy.connect.ui.components.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
@@ -166,7 +167,7 @@ fun EditAnnouncementScreen(id: String?, isStaff: Boolean, onClose: () -> Unit) {
 
     Column(
         Modifier.fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .islandPage()
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding(),

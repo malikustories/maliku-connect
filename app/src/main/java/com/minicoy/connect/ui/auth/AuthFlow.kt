@@ -1,5 +1,18 @@
 package com.minicoy.connect.ui.auth
 
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.composed
+import com.minicoy.connect.ui.motion.KineticText
+import com.minicoy.connect.ui.sea.Beach
+import com.minicoy.connect.ui.sea.BeachHero
+import com.minicoy.connect.ui.sea.islandPage
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.heightIn
@@ -36,10 +49,10 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.LockReset
 import androidx.compose.material.icons.rounded.MarkEmailRead
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.minicoy.connect.ui.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.minicoy.connect.ui.components.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -72,12 +85,12 @@ import com.minicoy.connect.ui.theme.Lagoon
 import com.minicoy.connect.ui.theme.LagoonLight
 import kotlinx.serialization.Serializable
 
-@Serializable private data object WelcomeRoute
-@Serializable private data object SignUpRoute
-@Serializable private data object LogInRoute
-@Serializable private data object CheckEmailRoute
-@Serializable private data object ForgotRoute
-@Serializable private data object ResetCodeRoute
+@Serializable internal data object WelcomeRoute
+@Serializable internal data object SignUpRoute
+@Serializable internal data object LogInRoute
+@Serializable internal data object CheckEmailRoute
+@Serializable internal data object ForgotRoute
+@Serializable internal data object ResetCodeRoute
 
 /** Everything a signed-out person sees. Signing in hands control back to AppViewModel. */
 @Composable
@@ -99,7 +112,23 @@ fun AuthFlow(onRecoveryStart: () -> Unit = {}, onRecoveryFailed: () -> Unit = {}
         if (event != null) vm.consumeEvent()
     }
 
-    NavHost(nav, startDestination = WelcomeRoute) {
+    val beach = remember { Beach() }
+    val auth by vm.state.collectAsStateWithLifecycle()
+    // The beach feels the form: each letter typed is a small tap on the sand, a mistake a hard thump.
+    val typed = auth.name.length + auth.username.length + auth.email.length + auth.password.length + auth.code.length
+    var last by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    LaunchedEffect(typed) { if (typed != last) { last = typed; beach.thump(26f) } }
+    LaunchedEffect(auth.error) { if (auth.error != null) beach.thump(130f) }
+    val shore = com.minicoy.connect.ui.sea.LocalShore.current
+    LaunchedEffect(Unit) { shore?.tideAt(24f) }
+
+    androidx.compose.runtime.CompositionLocalProvider(LocalBeach provides beach) { NavHost(
+        nav, startDestination = WelcomeRoute,
+        enterTransition = { slideInVertically(spring(0.78f, 260f)) { it / 3 } + fadeIn(tween(220)) },
+        exitTransition = { fadeOut(tween(160)) },
+        popEnterTransition = { fadeIn(tween(220)) },
+        popExitTransition = { slideOutVertically(tween(280)) { it / 3 } + fadeOut(tween(200)) },
+    ) {
         composable<WelcomeRoute> {
             WelcomeScreen(
                 vm = vm,
@@ -112,121 +141,68 @@ fun AuthFlow(onRecoveryStart: () -> Unit = {}, onRecoveryFailed: () -> Unit = {}
         composable<CheckEmailRoute> { CheckEmailScreen(vm, nav) }
         composable<ForgotRoute> { ForgotPasswordScreen(vm, nav) }
         composable<ResetCodeRoute> { ResetCodeScreen(vm, nav, onRecoveryStart, onRecoveryFailed) }
-    }
+    } }
 }
 
 // ------------------------------------------------------------------ Welcome
 
+/** One beach for the whole sign-in: the toys stay where they were thrown from screen to screen. */
+private val LocalBeach = androidx.compose.runtime.staticCompositionLocalOf<Beach> { error("no beach") }
+
 @Composable
 private fun WelcomeScreen(vm: AuthViewModel, onCreateAccount: () -> Unit, onLogIn: () -> Unit) {
     val s by vm.state.collectAsStateWithLifecycle()
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        IslandHero(Modifier.fillMaxWidth().weight(1f), logoSize = 168.dp)
+    val beach = LocalBeach.current
+    Column(Modifier.fillMaxSize().islandPage()) {
+        IslandHero(beach, Modifier.fillMaxWidth().weight(1f))
         Column(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 32.dp),
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 40.dp),
         ) {
-            KineticWords("Maliku, together", MaterialTheme.typography.headlineLarge, startDelay = 400)
-            Spacer(Modifier.height(8.dp))
+            KineticText("Maliku, together", MaterialTheme.typography.displaySmall, MaterialTheme.colorScheme.onBackground, startDelay = 300)
+            Spacer(Modifier.height(6.dp))
             Text(
                 "News, events, services and neighbours from every village of Minicoy, in one place.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.riseIn(700),
+                modifier = Modifier.riseIn(600),
             )
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(22.dp))
             // Google first: one tap, and no confirmation email needed.
-            Box(Modifier.riseIn(800)) { GoogleButton(vm) }
+            Box(Modifier.surfUp(650)) { GoogleButton(vm) }
             Spacer(Modifier.height(12.dp))
-            Box(Modifier.riseIn(880)) { PrimaryButton("Create account with email", onCreateAccount) }
+            Box(Modifier.surfUp(740)) { PrimaryButton("Create account with email", { beach.thump(90f); onCreateAccount() }) }
             Spacer(Modifier.height(12.dp))
-            Box(Modifier.riseIn(960)) { SecondaryButton("I already have an account", onLogIn) }
+            Box(Modifier.surfUp(830)) { SecondaryButton("I already have an account", { beach.thump(90f); onLogIn() }) }
             if (s.error != null) { Spacer(Modifier.height(12.dp)); ErrorBanner(s.error) }
         }
     }
 }
 
-/**
- * Minicoy's live sky (real weather, day or night), the lighthouse logo floating over it,
- * a slow beam sweeping behind it, gulls drifting and three layers of sea rolling into the page.
- * Pauses itself when reduce-motion is on (the scene clock stops).
- */
+/** Buttons ride in on a wave: up from below, past their place, and back. */
+private fun Modifier.surfUp(delayMillis: Int): Modifier = composed {
+    val p = remember { androidx.compose.animation.core.Animatable(0f) }
+    val still = com.minicoy.connect.ui.motion.rememberReduceMotion()
+    LaunchedEffect(Unit) {
+        if (still) p.snapTo(1f)
+        else { kotlinx.coroutines.delay(delayMillis.toLong()); p.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.52f, stiffness = 190f)) }
+    }
+    graphicsLayer { translationY = (1f - p.value) * 130.dp.toPx(); rotationZ = (1f - p.value) * 3f; alpha = (p.value * 1.5f).coerceIn(0f, 1f) }
+}
+
+/** Minicoy's live sky (real weather, day or night) over the beach with its island and toys. */
 @Composable
-private fun IslandHero(modifier: Modifier, logoSize: androidx.compose.ui.unit.Dp) {
+private fun IslandHero(beach: Beach, modifier: Modifier, waterline: Float = 0.60f) {
     val container = com.minicoy.connect.ui.appContainer()
     val weatherVm: com.minicoy.connect.ui.weather.WeatherViewModel =
         androidx.lifecycle.viewmodel.compose.viewModel { com.minicoy.connect.ui.weather.WeatherViewModel(container.weatherRepository) }
     val weather by weatherVm.state.collectAsStateWithLifecycle()
     val snap = weather.snapshot
-    val time = com.minicoy.connect.ui.motion.rememberSceneTime()
-    val page = MaterialTheme.colorScheme.background
-    val accent = MaterialTheme.colorScheme.primary
-    Box(modifier.clipToBounds()) {
-        com.minicoy.connect.ui.weather.SkyScene(
-            sky = snap?.let { com.minicoy.connect.ui.weather.skyFor(it.code) } ?: com.minicoy.connect.ui.weather.Sky.Clear,
-            isDay = snap?.isDay ?: (java.time.LocalTime.now().hour in 6..17),
-            modifier = Modifier.fillMaxSize(),
-        ) { }
-        Canvas(Modifier.fillMaxSize()) {
-            val t = time.value
-            val w = size.width; val h = size.height
-            // Lighthouse beam: a soft wedge turning slowly behind the logo.
-            val c = Offset(w / 2f, h * 0.48f)
-            val ang = (t * 0.45f) % (2f * Math.PI.toFloat())
-            val reach = maxOf(w, h)
-            val spread = 0.16f
-            val beam = Path().apply {
-                moveTo(c.x, c.y)
-                lineTo(c.x + reach * kotlin.math.cos(ang - spread), c.y + reach * kotlin.math.sin(ang - spread))
-                lineTo(c.x + reach * kotlin.math.cos(ang + spread), c.y + reach * kotlin.math.sin(ang + spread))
-                close()
-            }
-            drawPath(beam, Brush.radialGradient(listOf(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.22f), androidx.compose.ui.graphics.Color.Transparent), c, reach * 0.8f))
-            // Gulls: small "v" strokes gliding across.
-            repeat(3) { i ->
-                val gx = ((t * (18f + i * 6f) + i * 230f) % (w + 120f)) - 60f
-                val gy = h * (0.18f + 0.08f * i) + kotlin.math.sin(t * 1.3f + i) * 6.dp.toPx()
-                val flap = kotlin.math.sin(t * 6f + i * 2f) * 3.dp.toPx()
-                val s = (7 - i).dp.toPx()
-                val g = Path().apply { moveTo(gx - s, gy - flap); quadraticTo(gx - s / 2f, gy - s / 2f, gx, gy); quadraticTo(gx + s / 2f, gy - s / 2f, gx + s, gy - flap) }
-                drawPath(g, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.6.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
-            }
-            fun wave(phase: Float, base: Float, amp: Float, len: Float, color: androidx.compose.ui.graphics.Color) {
-                val path = Path().apply {
-                    moveTo(0f, h)
-                    var x = 0f
-                    while (x <= w + 12f) { lineTo(x, base + amp * kotlin.math.sin(2f * Math.PI.toFloat() * x / len + phase)); x += 12f }
-                    lineTo(w, h); close()
-                }
-                drawPath(path, color)
-            }
-            wave(t * 0.7f, h - 58.dp.toPx(), 8.dp.toPx(), w * 0.8f, accent.copy(alpha = 0.55f))
-            wave(-t * 0.9f + 1f, h - 40.dp.toPx(), 7.dp.toPx(), w * 0.65f, androidx.compose.ui.graphics.lerp(accent, androidx.compose.ui.graphics.Color.White, 0.25f).copy(alpha = 0.5f))
-            wave(t * 1.1f + 2f, h - 22.dp.toPx(), 6.dp.toPx(), w * 0.55f, page)
-        }
-        Image(
-            painterResource(R.drawable.logo_art),
-            contentDescription = "Minicoy Connect",
-            modifier = Modifier.align(Alignment.Center).statusBarsPadding().size(logoSize)
-                .com_minicoy_float(time)
-                .cardIn(200),
-        )
-    }
-}
-
-/** Headline whose words rise in one after another, and wraps on narrow phones. */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-@Composable
-private fun KineticWords(text: String, style: androidx.compose.ui.text.TextStyle, startDelay: Int = 0) {
-    androidx.compose.foundation.layout.FlowRow(
-        Modifier.clearAndSetSemantics { contentDescription = text; heading() },
-    ) {
-        text.split(' ').forEachIndexed { i, word ->
-            Text(
-                if (i == 0) word else " $word", style = style, color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.riseIn(startDelay + i * 90, distance = 16f),
-            )
-        }
-    }
+    BeachHero(
+        beach,
+        sky = snap?.let { com.minicoy.connect.ui.weather.skyFor(it.code) } ?: com.minicoy.connect.ui.weather.Sky.Clear,
+        isDay = snap?.isDay ?: (java.time.LocalTime.now(java.time.ZoneId.of("Asia/Kolkata")).hour in 6..17),
+        modifier = modifier, waterline = waterline,
+    )
 }
 
 // ------------------------------------------------------------------ Shared form frame
@@ -244,20 +220,20 @@ private fun FormScreen(
 ) {
     Column(
         Modifier.fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .islandPage()
             .navigationBarsPadding()
             .imePadding()
             .verticalScroll(rememberScrollState()),
     ) {
-        Box(Modifier.fillMaxWidth().height(230.dp)) {
-            IslandHero(Modifier.fillMaxSize(), logoSize = 96.dp)
+        Box(Modifier.fillMaxWidth().height(250.dp)) {
+            IslandHero(LocalBeach.current, Modifier.fillMaxSize(), waterline = 0.56f)
             TopBarButton(
                 Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack,
                 modifier = Modifier.statusBarsPadding().padding(8.dp),
             )
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
-            KineticWords(title, MaterialTheme.typography.headlineLarge, startDelay = 150)
+            KineticText(title, MaterialTheme.typography.displaySmall, MaterialTheme.colorScheme.onBackground, startDelay = 120)
             Spacer(Modifier.height(8.dp))
             Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.riseIn(350))
             Spacer(Modifier.height(28.dp))
@@ -462,7 +438,7 @@ private fun ResultScreen(
 ) {
     Column(
         Modifier.fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .islandPage()
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(horizontal = 24.dp),
@@ -512,7 +488,7 @@ fun SetNewPasswordScreen(onDone: () -> Unit, onCancel: () -> Unit) {
     val container = appContainer()
     val vm: NewPasswordViewModel = viewModel { NewPasswordViewModel(container.authRepository) }
     val s by vm.state.collectAsStateWithLifecycle()
-    FormScreen(
+    androidx.compose.runtime.CompositionLocalProvider(LocalBeach provides remember { Beach() }) { FormScreen(
         title = "Choose a new password",
         subtitle = "Make it at least 8 characters. You'll use it to log in from now on.",
         onBack = onCancel,
@@ -527,13 +503,8 @@ fun SetNewPasswordScreen(onDone: () -> Unit, onCancel: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             PrimaryButton("Save password", { vm.save(onDone) }, loading = s.loading)
         }
-    }
+    } }
 }
-
-/** Gentle bob, like something floating on the lagoon. */
-private fun Modifier.com_minicoy_float(time: androidx.compose.runtime.State<Float>) =
-    graphicsLayer { translationY = kotlin.math.sin(time.value * 1.4f) * 6.dp.toPx(); rotationZ = kotlin.math.sin(time.value * 0.9f) * 1.5f }
-
 
 // ------------------------------------------------------------------ Continue with Google
 
@@ -543,16 +514,17 @@ fun GoogleButton(vm: AuthViewModel, modifier: Modifier = Modifier) {
     val s by vm.state.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
     val dark = com.minicoy.connect.ui.theme.LocalDarkTheme.current
-    androidx.compose.material3.OutlinedButton(
+    com.minicoy.connect.ui.components.OutlinedButton(
         onClick = { context.findActivity()?.let(vm::signInWithGoogle) },
         enabled = !s.loading,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
         colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
             containerColor = if (dark) androidx.compose.ui.graphics.Color(0xFF131314) else androidx.compose.ui.graphics.Color.White,
             contentColor = if (dark) androidx.compose.ui.graphics.Color(0xFFE3E3E3) else androidx.compose.ui.graphics.Color(0xFF1F1F1F),
         ),
         border = androidx.compose.foundation.BorderStroke(1.dp, if (dark) androidx.compose.ui.graphics.Color(0xFF8E918F) else androidx.compose.ui.graphics.Color(0xFF747775)),
-        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 60.dp),
+        fx = com.minicoy.connect.ui.motion.TapFx.Whirl,
     ) {
         Image(painterResource(R.drawable.ic_google_g), contentDescription = null, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(12.dp))

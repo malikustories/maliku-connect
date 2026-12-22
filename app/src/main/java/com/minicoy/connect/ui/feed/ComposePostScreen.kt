@@ -1,5 +1,7 @@
 package com.minicoy.connect.ui.feed
 
+import com.minicoy.connect.ui.components.islandCard
+import com.minicoy.connect.ui.sea.islandPage
 import com.minicoy.connect.ui.components.TopBarButton
 import android.content.Context
 import android.net.Uri
@@ -31,13 +33,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.Button
+import com.minicoy.connect.ui.components.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.minicoy.connect.ui.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.minicoy.connect.ui.components.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -123,7 +125,7 @@ fun ComposePostScreen(me: Profile, onClose: () -> Unit) {
 
     Column(
         Modifier.fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface)
+            .islandPage()
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding(),
@@ -202,7 +204,9 @@ fun ComposePostScreen(me: Profile, onClose: () -> Unit) {
 
         // Bottom tools in the thumb zone
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            // On its own raft, so the tools stay clear of the waves.
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)
+                .islandCard(RoundedCornerShape(22.dp), 10.dp).background(MaterialTheme.colorScheme.surface).padding(start = 4.dp, end = 18.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {

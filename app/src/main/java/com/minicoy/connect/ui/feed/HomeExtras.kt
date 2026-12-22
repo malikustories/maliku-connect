@@ -1,5 +1,9 @@
 package com.minicoy.connect.ui.feed
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.graphicsLayer
+import com.minicoy.connect.ui.three.Thing
+import com.minicoy.connect.ui.three.ThingPicture
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.material.icons.rounded.Cake
@@ -44,15 +48,15 @@ import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.PushPin
-import androidx.compose.material3.Button
+import com.minicoy.connect.ui.components.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.minicoy.connect.ui.components.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
+import com.minicoy.connect.ui.components.ModalBottomSheet
+import com.minicoy.connect.ui.components.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.minicoy.connect.ui.components.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -246,34 +250,42 @@ fun VillagePickerButton(selected: String?, onSelect: (String?) -> Unit) {
 @Composable
 fun CreateButton(onPost: () -> Unit, onNews: () -> Unit, onOther: (String) -> Unit = {}) {
     var open by remember { mutableStateOf(false) }
-    androidx.compose.material3.FilledIconButton(
+    com.minicoy.connect.ui.components.FilledIconButton(
         onClick = { open = true },
         modifier = Modifier.padding(start = 4.dp).size(44.dp),
     ) { Icon(Icons.Rounded.Add, "Create") }
     if (open) ModalBottomSheet(onDismissRequest = { open = false }) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
             Text("Create", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 8.dp, bottom = 12.dp))
-            CreateRow(Icons.Rounded.Edit, "Post", "A photo or update for everyone") { open = false; onPost() }
-            CreateRow(Icons.Rounded.Campaign, "Share news", "An event, notice or ship time") { open = false; onNews() }
-            CreateRow(androidx.compose.material.icons.Icons.Rounded.Sell, "Sell something", "Fish, boats, bikes, phones…") { open = false; onOther("sell") }
-            CreateRow(androidx.compose.material.icons.Icons.Rounded.SetMeal, "Today's catch", "Fish type, how much, price per kg") { open = false; onOther("catch") }
-            CreateRow(androidx.compose.material.icons.Icons.Rounded.TravelExplore, "Lost or found", "With a photo and where") { open = false; onOther("lost") }
-            CreateRow(androidx.compose.material.icons.Icons.Rounded.HowToVote, "Poll", "Ask the island a question") { open = false; onOther("poll") }
-            CreateRow(androidx.compose.material.icons.Icons.Rounded.Work, "Job or service", "Hiring, or offering your skills") { open = false; onOther("hiring") }
+            CreateRow(Thing.Shell, 0, "Post", "A photo or update for everyone") { open = false; onPost() }
+            CreateRow(Thing.Lighthouse, 1, "Share news", "An event, notice or ship time") { open = false; onNews() }
+            CreateRow(Thing.Shop, 2, "Sell something", "Fish, boats, bikes, phones…") { open = false; onOther("sell") }
+            CreateRow(Thing.Fish, 3, "Today's catch", "Fish type, how much, price per kg") { open = false; onOther("catch") }
+            CreateRow(Thing.Chest, 4, "Lost or found", "With a photo and where") { open = false; onOther("lost") }
+            CreateRow(Thing.Ballot, 5, "Poll", "Ask the island a question") { open = false; onOther("poll") }
+            CreateRow(Thing.Letter, 6, "Job or service", "Hiring, or offering your skills") { open = false; onOther("hiring") }
         }
     }
 }
 
+/** One thing to make. The rows are dealt out from the right as the sheet comes up. */
 @Composable
-private fun CreateRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, body: String, onClick: () -> Unit) {
+private fun CreateRow(thing: Thing, index: Int, title: String, body: String, onClick: () -> Unit) {
+    val out = remember { androidx.compose.animation.core.Animatable(0f) }
+    val still = com.minicoy.connect.ui.motion.rememberReduceMotion()
+    val tap = com.minicoy.connect.ui.motion.rememberTapFx(com.minicoy.connect.ui.motion.TapFx.Confetti)
+    LaunchedEffect(Unit) {
+        if (still) out.snapTo(1f)
+        else { kotlinx.coroutines.delay(90L + index * 55L); out.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 260f)) }
+    }
+    val tones = listOf(0xFF1FA9B8, 0xFFEE6A4D, 0xFF7A5AC8, 0xFFFFC145, 0xFF2E9E5B, 0xFFD08A1E, 0xFF2D6FB3)
+    val tone = Color(tones[index % tones.size])
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 12.dp),
+        Modifier.graphicsLayer { val q = out.value; translationX = (1f - q) * 180.dp.toPx(); rotationZ = (1f - q) * 7f; alpha = (q * 1.4f).coerceIn(0f, 1f) }
+            .fillMaxWidth().pressScale(0.97f).clip(RoundedCornerShape(22.dp)).clickable { tap.fire(); onClick() }.padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
-            contentAlignment = Alignment.Center,
-        ) { Icon(icon, null, tint = MaterialTheme.colorScheme.primary) }
+        Box(Modifier.size(62.dp).clip(RoundedCornerShape(20.dp)).background(tone.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) { ThingPicture(thing, tone, Modifier.size(54.dp)) }
         Spacer(Modifier.width(16.dp))
         Column {
             Text(title, style = MaterialTheme.typography.titleMedium)
@@ -320,9 +332,9 @@ fun BirthdaysStrip(
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(8.dp))
                         when {
-                            p.isMe -> OutlinedButton(onClick = { showWishes = true }, shape = RoundedCornerShape(12.dp)) { Text("See wishes") }
-                            p.wishedByMe -> OutlinedButton(onClick = {}, enabled = false, shape = RoundedCornerShape(12.dp)) { Text("Wished") }
-                            else -> Button(onClick = { onWish(p) }, shape = RoundedCornerShape(12.dp)) { Icon(androidx.compose.material.icons.Icons.Rounded.Celebration, null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Wish") }
+                            p.isMe -> OutlinedButton(onClick = { showWishes = true }, shape = RoundedCornerShape(18.dp)) { Text("See wishes") }
+                            p.wishedByMe -> OutlinedButton(onClick = {}, enabled = false, shape = RoundedCornerShape(18.dp)) { Text("Wished") }
+                            else -> Button(onClick = { onWish(p) }, shape = RoundedCornerShape(18.dp)) { Icon(androidx.compose.material.icons.Icons.Rounded.Celebration, null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Wish") }
                         }
                     }
                 }

@@ -1,5 +1,11 @@
 package com.minicoy.connect.ui.profile
 
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.minicoy.connect.ui.components.CropFor
+import com.minicoy.connect.ui.components.PhotoCropper
+import com.minicoy.connect.ui.sea.islandPage
 import com.minicoy.connect.ui.components.TopBarButton
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -33,7 +39,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.minicoy.connect.ui.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -85,12 +91,18 @@ fun ProfileFormScreen(
     }
     LaunchedEffect(saved) { if (saved != null && !isSetup) onSaved(saved) }
 
-    val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { vm.onPhoto(it) }
-    val pickCover = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { vm.onCover(it) }
+    // A picked photo opens in the cropper first. The untouched originals are kept while this screen is
+    // open, so the cut can be adjusted without choosing the photo again.
+    var cropping by remember { mutableStateOf<Pair<CropFor, android.net.Uri>?>(null) }
+    var photoSource by remember { mutableStateOf<android.net.Uri?>(null) }
+    var coverSource by remember { mutableStateOf<android.net.Uri?>(null) }
+    val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let { uri -> cropping = CropFor.Avatar to uri } }
+    val pickCover = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let { uri -> cropping = CropFor.Cover to uri } }
 
+    Box(Modifier.fillMaxSize()) {
     Column(
         Modifier.fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .islandPage()
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding(),
@@ -117,7 +129,8 @@ fun ProfileFormScreen(
             CoverPicker(
                 cover = s.pickedCover ?: s.coverUrl,
                 onPick = { pickCover.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                onRemove = if (s.pickedCover != null || s.coverUrl != null) vm::removeCover else null,
+                onRemove = if (s.pickedCover != null || s.coverUrl != null) ({ coverSource = null; vm.removeCover() }) else null,
+                onAdjust = coverSource?.takeIf { s.pickedCover != null }?.let { uri -> { cropping = CropFor.Cover to uri } },
             )
             Spacer(Modifier.height(24.dp))
 
@@ -148,8 +161,12 @@ fun ProfileFormScreen(
                 }
             }
             Spacer(Modifier.height(8.dp))
-            Text(
-                "Add a photo",
+            val source = photoSource
+            if (source != null && s.pickedPhoto != null) com.minicoy.connect.ui.components.TextButton(
+                onClick = { cropping = CropFor.Avatar to source }, modifier = Modifier.align(Alignment.CenterHorizontally),
+            ) { Text("Move and resize") }
+            else Text(
+                if (s.avatarUrl == null) "Add a photo" else "Tap to change your photo",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.align(Alignment.CenterHorizontally),
@@ -197,7 +214,7 @@ fun ProfileFormScreen(
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                androidx.compose.material3.Switch(s.showBirthday, vm::onShowBirthday)
+                com.minicoy.connect.ui.components.Switch(s.showBirthday, vm::onShowBirthday)
             }
             Spacer(Modifier.height(16.dp))
             ErrorBanner(s.error)
@@ -210,6 +227,22 @@ fun ProfileFormScreen(
                 enabled = s.canSave,
                 loading = s.saving,
             )
+        }
+    }
+        // Pulled up over the form like a sheet; the last photo stays in place while it slides away.
+        var shown by remember { mutableStateOf<Pair<CropFor, android.net.Uri>?>(null) }
+        LaunchedEffect(cropping) { cropping?.let { shown = it } }
+        androidx.compose.animation.AnimatedVisibility(
+            cropping != null,
+            enter = androidx.compose.animation.slideInVertically(androidx.compose.animation.core.spring(0.82f, 260f)) { it },
+            exit = androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.tween(300)) { it },
+        ) {
+            (cropping ?: shown)?.let { (purpose, uri) ->
+                PhotoCropper(uri, purpose, onDone = { cut ->
+                    if (purpose == CropFor.Avatar) { photoSource = uri; vm.onPhoto(cut) } else { coverSource = uri; vm.onCover(cut) }
+                    cropping = null
+                }, onCancel = { cropping = null })
+            }
         }
     }
 }
@@ -250,7 +283,7 @@ private fun WelcomeCelebration(profile: Profile, onContinue: () -> Unit) {
     }
     Column(
         Modifier.fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .islandPage()
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(24.dp),
@@ -286,10 +319,10 @@ private fun WelcomeCelebration(profile: Profile, onContinue: () -> Unit) {
 
 /** Wide cover photo with a "change" chip; empty state invites adding one. */
 @Composable
-private fun CoverPicker(cover: Any?, onPick: () -> Unit, onRemove: (() -> Unit)?) {
+private fun CoverPicker(cover: Any?, onPick: () -> Unit, onRemove: (() -> Unit)?, onAdjust: (() -> Unit)? = null) {
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)
     Box(
-        Modifier.fillMaxWidth().height(120.dp).clip(shape)
+        Modifier.fillMaxWidth().aspectRatio(3f).clip(shape)
             .background(MaterialTheme.colorScheme.primaryContainer)
             .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), shape)
             .clickable(onClickLabel = "Choose cover photo", onClick = onPick),
@@ -304,6 +337,12 @@ private fun CoverPicker(cover: Any?, onPick: () -> Unit, onRemove: (() -> Unit)?
             Modifier.align(Alignment.BottomEnd).padding(8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            if (onAdjust != null) {
+                Box(
+                    Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f))
+                        .clickable(onClickLabel = "Move and resize the cover", onClick = onAdjust).padding(horizontal = 12.dp, vertical = 6.dp),
+                ) { Text("Adjust", style = MaterialTheme.typography.labelMedium) }
+            }
             if (onRemove != null) {
                 Box(
                     Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f))

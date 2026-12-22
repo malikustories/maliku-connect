@@ -41,14 +41,14 @@ import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material3.AlertDialog
+import com.minicoy.connect.ui.components.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
+import com.minicoy.connect.ui.components.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.minicoy.connect.ui.components.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -455,12 +455,12 @@ fun HelpScreen(onBack: () -> Unit) {
 
 @Composable
 private fun HelpBlock(title: String, body: String) {
-    Column(
-        Modifier.fillMaxWidth().islandCard(elevation = 6.dp).background(MaterialTheme.colorScheme.surface).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
+    val drawer = com.minicoy.connect.ui.components.rememberDragOutState()
+    Column(Modifier.fillMaxWidth().islandCard(elevation = 6.dp).background(MaterialTheme.colorScheme.surface).padding(start = 18.dp, end = 18.dp, top = 16.dp)) {
         Text(title, style = MaterialTheme.typography.titleMedium)
-        Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        com.minicoy.connect.ui.components.DragOut(drawer, openLabel = "Pull to read", quiet = true) {
+            Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+        }
     }
 }
 
@@ -534,7 +534,7 @@ fun VillageColoursRow(village: String?) {
             Text("${vt.village} colours", style = MaterialTheme.typography.bodyLarge)
             Text(if (on) "Your village's colours and emblem across the app" else "Off: the app colour below is used", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        androidx.compose.material3.Switch(on, store::setVillageColours)
+        com.minicoy.connect.ui.components.Switch(on, store::setVillageColours)
     }
 }
 

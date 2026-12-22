@@ -1,12 +1,16 @@
 package com.minicoy.connect.ui
 
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import com.minicoy.connect.ui.sea.touchesShore
+import com.minicoy.connect.ui.sea.islandPage
 import androidx.compose.foundation.layout.widthIn
 import com.minicoy.connect.ui.theme.Spacing
 import com.minicoy.connect.ui.motion.IconMotion
 import com.minicoy.connect.ui.weather.WeatherViewModel
 import com.minicoy.connect.ui.weather.WeatherScreen
 import com.minicoy.connect.ui.weather.WeatherHero
-import com.minicoy.connect.ui.motion.SpotlightNavBar
+import com.minicoy.connect.ui.motion.BuoyNavBar
 import com.minicoy.connect.ui.motion.NavTab
 import com.minicoy.connect.ui.motion.Motion
 import com.minicoy.connect.ui.motion.LineIcons
@@ -166,9 +170,9 @@ fun MinicoyAppRoot(appVm: AppViewModel) {
     ) { s ->
         when (s) {
             AppState.Loading -> Box(
-                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+                Modifier.fillMaxSize().islandPage(),
                 contentAlignment = Alignment.Center,
-            ) { CircularProgressIndicator() }
+            ) { com.minicoy.connect.ui.components.SurfDots(color = MaterialTheme.colorScheme.primary) }
 
             AppState.SignedOut -> ReadableFrame { AuthFlow(onRecoveryStart = appVm::onPasswordRecoveryLink, onRecoveryFailed = appVm::cancelRecovery) }
 
@@ -205,12 +209,28 @@ fun MinicoyAppRoot(appVm: AppViewModel) {
 /** Full-window background with the screen held at a comfortable width in the middle. */
 @Composable
 private fun ReadableFrame(content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.TopCenter) {
+    Box(Modifier.fillMaxSize().islandPage(), contentAlignment = Alignment.TopCenter) {
         Box(Modifier.widthIn(max = 640.dp).fillMaxSize()) { content() }
     }
 }
 
 private fun NavDestination.isTab() = Tab.entries.any { hasRoute(it.routeClass) }
+
+/** Screens where something new is made: they come up from below. */
+private fun NavDestination.isMaker() = listOf(
+    ComposePostRoute::class, EditNoticeRoute::class, EditListingRoute::class, EditBusinessRoute::class, EditItemRoute::class, EditOfferRoute::class,
+    EditClassifiedRoute::class, NewChatRoute::class, EditProfileRoute::class, PeopleSearchRoute::class,
+).any { hasRoute(it) }
+
+private typealias Move = androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>
+
+private fun Move.betweenTabs() = initialState.destination.isTab() && targetState.destination.isTab()
+
+/** 1 when the picked tab lies to the right, -1 to the left. */
+private fun Move.tabWay(): Float {
+    fun at(d: NavDestination) = Tab.entries.indexOfFirst { d.hasRoute(it.routeClass) }
+    return if (at(targetState.destination) >= at(initialState.destination)) 1f else -1f
+}
 
 private enum class Tab(
     val route: Any,
@@ -305,9 +325,13 @@ private fun MainTabs(
         appVm.notificationOpened()
     }
     // Behind every tab: the village colours mixed softly into the page, with the emblem drifting.
+    val shore = com.minicoy.connect.ui.sea.LocalShore.current
+    androidx.compose.runtime.LaunchedEffect(showBar) { shore?.tideAt(if (showBar) 126f else 46f) }
+    Box(Modifier.fillMaxSize().touchesShore()) {
+    Box(Modifier.fillMaxSize().islandPage())
     com.minicoy.connect.ui.theme.LocalVillageTheme.current?.let { vt -> com.minicoy.connect.ui.theme.VillagePageBackground(vt) }
     Scaffold(
-        containerColor = if (com.minicoy.connect.ui.theme.LocalVillageTheme.current != null) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.background,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         bottomBar = {
             AnimatedVisibility(
                 visible = showBar,
@@ -316,7 +340,7 @@ private fun MainTabs(
             ) {
                 val selectedTab = Tab.entries.indexOfFirst { current?.hasRoute(it.routeClass) == true }
                 if (selectedTab >= 0) lastTab = selectedTab
-                SpotlightNavBar(
+                BuoyNavBar(
                     tabs = Tab.entries.map { tab ->
                         NavTab(stringResource(tab.label), tab.icon, if (tab == Tab.Chats) chatState.totalUnread else 0, tab.motion)
                     },
@@ -335,29 +359,33 @@ private fun MainTabs(
         },
     ) { padding ->
       // Content keeps a readable width on tablets and in landscape, centred in the window.
-      Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding), contentAlignment = Alignment.TopCenter) {
+      Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).then(if (shore != null) Modifier.nestedScroll(shore.scrollLink) else Modifier), contentAlignment = Alignment.TopCenter) {
         NavHost(
             nav,
             startDestination = FeedRoute,
             modifier = Modifier.widthIn(max = Spacing.readableWidth).fillMaxSize(),
+            // Tabs glide sideways towards the one you picked. Making something is dragged up from the
+            // sea like a sheet; everything else slides over the page, which sinks back a little.
             enterTransition = {
                 when {
-                    targetState.destination.hasRoute(WeatherRoute::class) ->
-                        scaleIn(tween(550, easing = Motion.EaseSmooth), initialScale = 0.9f) + fadeIn(tween(350))
-                    initialState.destination.isTab() && targetState.destination.isTab() ->
-                        fadeIn(tween(320, delayMillis = 60)) + scaleIn(tween(450, easing = Motion.EaseSmooth), initialScale = 0.96f)
-                    else -> slideInHorizontally(tween(450, easing = Motion.EaseSmooth)) { it / 4 } + fadeIn(tween(300))
+                    targetState.destination.hasRoute(WeatherRoute::class) -> scaleIn(spring(0.72f, 260f), initialScale = 0.82f) + fadeIn(tween(260))
+                    betweenTabs() -> slideInHorizontally(spring(0.80f, 330f)) { (it * 0.35f * tabWay()).toInt() } + fadeIn(tween(240))
+                    targetState.destination.isMaker() -> slideInVertically(spring(0.80f, 240f)) { it } + fadeIn(tween(120))
+                    else -> slideInHorizontally(spring(0.86f, 270f)) { it }
                 }
             },
             exitTransition = {
-                if (initialState.destination.isTab() && targetState.destination.isTab()) fadeOut(tween(160))
-                else slideOutHorizontally(tween(450, easing = Motion.EaseSmooth)) { -it / 10 } + fadeOut(tween(250))
+                if (betweenTabs()) slideOutHorizontally(tween(260, easing = Motion.EaseSmooth)) { (-it * 0.25f * tabWay()).toInt() } + fadeOut(tween(150))
+                else scaleOut(tween(420, easing = Motion.EaseSmooth), targetScale = 0.93f) + fadeOut(tween(420), targetAlpha = 0.35f)
             },
-            popEnterTransition = { slideInHorizontally(tween(450, easing = Motion.EaseSmooth)) { -it / 10 } + fadeIn(tween(300)) },
+            popEnterTransition = { scaleIn(tween(420, easing = Motion.EaseSmooth), initialScale = 0.93f) + fadeIn(tween(260), initialAlpha = 0.35f) },
             popExitTransition = {
-                if (initialState.destination.hasRoute(WeatherRoute::class))
-                    scaleOut(tween(400, easing = Motion.EaseSmooth), targetScale = 0.9f) + fadeOut(tween(300))
-                else slideOutHorizontally(tween(400, easing = Motion.EaseSmooth)) { it / 4 } + fadeOut(tween(250))
+                when {
+                    initialState.destination.hasRoute(WeatherRoute::class) -> scaleOut(tween(320, easing = Motion.EaseSmooth), targetScale = 0.86f) + fadeOut(tween(240))
+                    betweenTabs() -> fadeOut(tween(150))
+                    initialState.destination.isMaker() -> slideOutVertically(tween(360, easing = Motion.EaseSwap)) { it }
+                    else -> slideOutHorizontally(tween(360, easing = Motion.EaseSmooth)) { it }
+                }
             },
         ) {
             composable<FeedRoute> {
@@ -675,5 +703,6 @@ private fun MainTabs(
             }
         }
       }
+    }
     }
 }

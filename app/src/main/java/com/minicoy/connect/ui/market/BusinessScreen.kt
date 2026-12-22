@@ -1,5 +1,6 @@
 package com.minicoy.connect.ui.market
 
+import com.minicoy.connect.ui.sea.islandPage
 import com.minicoy.connect.ui.directory.WhatsAppGreen
 import com.minicoy.connect.R
 import androidx.compose.ui.res.painterResource
@@ -43,26 +44,26 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.ShoppingBag
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.minicoy.connect.ui.components.AlertDialog
+import com.minicoy.connect.ui.components.Button
+import com.minicoy.connect.ui.components.DropdownMenu
+import com.minicoy.connect.ui.components.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
+import com.minicoy.connect.ui.components.FilledTonalButton
+import com.minicoy.connect.ui.components.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
+import com.minicoy.connect.ui.components.ModalBottomSheet
+import com.minicoy.connect.ui.components.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
+import com.minicoy.connect.ui.components.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import com.minicoy.connect.ui.components.TextButton
+import com.minicoy.connect.ui.components.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -138,7 +139,7 @@ fun BusinessScreen(
     val ordersOn = com.minicoy.connect.ui.appContainer().appConfig.config.collectAsStateWithLifecycle().value.featureOn("orders")
     val canOrder = b != null && b.isRestaurant && b.acceptsOrders && !owner && ordersOn
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Box(Modifier.fillMaxSize().islandPage()) {
         when {
             b == null && s.loading -> Column(Modifier.statusBarsPadding().padding(top = 64.dp)) { SkeletonCards(3) }
             b == null -> Column(Modifier.statusBarsPadding().padding(24.dp)) { ErrorBanner("This business is no longer on Minicoy Connect.") }
@@ -163,7 +164,7 @@ fun BusinessScreen(
                     item("about") {
                         Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(b.name, style = MaterialTheme.typography.headlineLarge, modifier = Modifier.weight(1f, fill = false).riseIn(0))
+                                Text(b.name, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f, fill = false).riseIn(0))
                                 if (b.verified) { Spacer(Modifier.width(6.dp)); VerifiedTick() }
                             }
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

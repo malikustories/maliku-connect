@@ -41,16 +41,16 @@ import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
+import com.minicoy.connect.ui.components.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.minicoy.connect.ui.components.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.minicoy.connect.ui.components.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import com.minicoy.connect.ui.components.TextButton
+import com.minicoy.connect.ui.components.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -149,7 +149,7 @@ fun ShipsScreen(onBack: () -> Unit) {
                     all == null -> item { ErrorBanner(error) }
                     else -> {
                         val shown = when (filter) { 1 -> all.filter { it.mentionsMinicoy }; 2 -> all.filter { it.isSchedule }; else -> all }
-                        if (shown.isEmpty()) item { EmptyState("Nothing yet", "Posts about Minicoy from the last 30 days show here, checked every 10 minutes.", icon = LineIcons.Waves) }
+                        if (shown.isEmpty()) item { EmptyState("Nothing yet", "Posts about Minicoy from the last 30 days show here, checked every 10 minutes.", thing = com.minicoy.connect.ui.three.Thing.Boat, icon = LineIcons.Waves) }
                         items(shown, key = { it.id }) { u -> ShipCard(u) { open(u) } }
                     }
                 }
@@ -176,10 +176,10 @@ private fun ShipCard(u: ShipUpdate, onOpen: () -> Unit) {
                 Text(it, style = MaterialTheme.typography.titleSmall)
             }
         }
-        if (u.body.isNotBlank()) Text(
+        if (u.body.isNotBlank()) com.minicoy.connect.ui.components.DragOutText(
             // Telegram posts use long ------ rules that wrap into a stray "--" line on phones: shorten them.
-            u.body.replace("*", "").replace(Regex("[-=_]{8,}"), "──────────"), style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-            maxLines = 14,
+            u.body.replace("*", "").replace(Regex("[-=_]{8,}"), "──────────"), MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+            lines = 8,
         )
         TextButton(onClick = onOpen, contentPadding = PaddingValues(0.dp)) { Text(if (u.docTitle != null) "Open PDF in Telegram" else "View on Telegram") }
     }
@@ -212,7 +212,7 @@ fun PrayerScreen(onBack: () -> Unit) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 Column(
-                    Modifier.fillMaxWidth().islandCard(elevation = 8.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)).padding(20.dp),
+                    Modifier.fillMaxWidth().islandCard(elevation = 8.dp).background(MaterialTheme.colorScheme.surface).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)).padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text("Next prayer", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -1,10 +1,30 @@
 package com.minicoy.connect.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import com.minicoy.connect.ui.motion.TapFx
+import com.minicoy.connect.ui.motion.rememberIdleTime
+import com.minicoy.connect.ui.motion.rememberTapFx
+import com.minicoy.connect.ui.motion.tapFxContent
+import com.minicoy.connect.ui.motion.tapFxScene
+import kotlin.math.sin
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
-import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,10 +38,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,7 +48,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -52,17 +68,17 @@ import com.minicoy.connect.ui.theme.OceanNavy
 import com.minicoy.connect.ui.theme.Spacing
 
 /** The app's card shape. */
-val CardShape = RoundedCornerShape(24.dp)
+val CardShape = RoundedCornerShape(26.dp)
 
 /**
- * The one card treatment used everywhere: a soft navy-tinted shadow on cream; on the Night Lagoon,
+ * The one card treatment used everywhere: a warm shadow on the sand; on the night beach,
  * where shadows disappear, a hairline moonlit edge instead. Clips to [shape]; add your own background.
  */
 fun Modifier.islandCard(shape: Shape = CardShape, elevation: Dp = 12.dp): Modifier = composed {
     if (LocalDarkTheme.current) {
-        this.clip(shape).border(1.dp, Color.White.copy(alpha = 0.07f), shape)
+        this.clip(shape).border(1.dp, Color.White.copy(alpha = 0.09f), shape)
     } else {
-        this.shadow(elevation, shape, ambientColor = OceanNavy.copy(alpha = 0.06f), spotColor = OceanNavy.copy(alpha = 0.09f))
+        this.shadow(elevation, shape, ambientColor = Color(0xFF8A5A1C).copy(alpha = 0.10f), spotColor = OceanNavy.copy(alpha = 0.16f))
             .clip(shape)
     }
 }
@@ -77,8 +93,8 @@ fun Modifier.islandSurface(onClick: (() -> Unit)? = null, shape: Shape = CardSha
 fun Modifier.readableWidth(max: Dp = Spacing.readableWidth): Modifier = this.widthIn(max = max).fillMaxWidth()
 
 /**
- * Selectable pill used for filters and pickers. Colours cross-fade on selection, it squashes under
- * the finger, and an optional icon stays gently animated.
+ * Selectable key used for filters and pickers. The chosen one stands up in colour, the others lie
+ * flat; each hops when picked, and an optional icon stays gently animated.
  */
 @Composable
 fun IslandChip(
@@ -89,33 +105,42 @@ fun IslandChip(
     icon: ImageVector? = null,
     motion: IconMotion = IconMotion.None,
     accent: Color = MaterialTheme.colorScheme.secondary,
-    minHeight: Dp = 40.dp,
+    minHeight: Dp = 42.dp,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val tap = rememberTapFx()
     val onAccent = if (accent == scheme.secondary) scheme.onSecondary else Color.White
     val container by animateColorAsState(if (selected) accent else scheme.surface, tween(260, easing = Motion.EaseSmooth), label = "chip-bg")
-    val edge by animateColorAsState(if (selected) accent else scheme.outline, tween(260), label = "chip-edge")
+    val edge by animateColorAsState(if (selected) lerp(accent, if (LocalDarkTheme.current) Color(0xFF020A10) else Color(0xFF6B4A1C), 0.42f) else scheme.outline, tween(260), label = "chip-edge")
     val content by animateColorAsState(if (selected) onAccent else scheme.onSurface, tween(260), label = "chip-fg")
     val iconTint by animateColorAsState(if (selected) onAccent else accent, tween(260), label = "chip-icon")
+    val up by animateFloatAsState(if (selected) 1f else 0f, spring(dampingRatio = 0.38f, stiffness = 420f), label = "chip-up")
+    val shape = RoundedCornerShape(16.dp)
     Row(
         modifier
             .semantics { this.selected = selected }
-            .pressScale(0.94f)
+            .pressScale(0.93f)
+            .tapFxScene(tap, accent)
+            .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Tab) { tap.fire(); onClick() }
+            .drawBehind {
+                val d = 3.dp.toPx() * up.coerceIn(0f, 1.4f)
+                if (d > 0.2f) drawRoundRect(edge, topLeft = Offset(0f, 1f), size = size, cornerRadius = CornerRadius(16.dp.toPx()))
+            }
+            .graphicsLayer { translationY = -3.dp.toPx() * up }
             .heightIn(min = minHeight)
-            .clip(CircleShape)
+            .clip(shape)
             .background(container)
-            .border(1.dp, edge, CircleShape)
-            .clickable(role = Role.Tab, onClick = onClick)
-            .padding(horizontal = 16.dp),
+            .border(1.dp, edge, shape)
+            .padding(horizontal = 15.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (icon != null) AnimatedIcon(icon, motion, iconTint, Modifier.size(18.dp), intensity = 0.7f)
-        Text(label, style = MaterialTheme.typography.labelMedium, color = content, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = content, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.tapFxContent(tap))
     }
 }
 
-/** Round back/close button for screen headers: 48dp target, soft fill, squash on press. */
+/** Round back/close key for screen headers: 48dp target, sinks when pressed. */
 @Composable
 fun TopBarButton(
     icon: ImageVector,
@@ -124,21 +149,13 @@ fun TopBarButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    Box(
-        modifier
-            .size(48.dp)
-            .pressScale(0.9f)
-            .clip(CircleShape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .alpha(if (enabled) 1f else 0.4f),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            Modifier.size(40.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, contentDescription = contentDescription, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp))
-        }
+    val scheme = MaterialTheme.colorScheme
+    Box(modifier.size(48.dp), contentAlignment = Alignment.Center) {
+        FilledTonalIconButton(
+            onClick = onClick, enabled = enabled, modifier = Modifier.size(43.dp, 46.dp), shape = RoundedCornerShape(16.dp),
+            colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = scheme.surface, contentColor = scheme.onSurface),
+            fx = TapFx.Sail,
+        ) { Icon(icon, contentDescription = contentDescription, modifier = Modifier.size(22.dp)) }
     }
 }
 
@@ -160,8 +177,8 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, trailing: @Compo
 }
 
 /**
- * Primary floating action: pops in once when its screen appears, squashes on press and folds
- * to an icon while scrolling.
+ * Primary floating action. It drops in on a spring, rides a gentle swell while it waits, and folds
+ * to its icon as you scroll.
  */
 @Composable
 fun BoxScope.IslandFab(
@@ -172,24 +189,27 @@ fun BoxScope.IslandFab(
     expanded: Boolean = true,
     visible: Boolean = true,
 ) {
-    val shown = remember { androidx.compose.animation.core.MutableTransitionState(false) }
-    shown.targetState = visible
-    AnimatedVisibility(
-        visibleState = shown,
-        enter = scaleIn(tween(420, easing = Motion.EaseSmooth), initialScale = 0.6f) + fadeIn(tween(220)),
-        exit = androidx.compose.animation.scaleOut(tween(200), targetScale = 0.6f) + androidx.compose.animation.fadeOut(tween(160)),
-        modifier = modifier.align(Alignment.BottomEnd).padding(Spacing.m),
+    val time = rememberIdleTime()
+    val p by animateFloatAsState(if (visible) 1f else 0f, spring(dampingRatio = 0.5f, stiffness = 260f), label = "fab")
+    val shown = remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { shown.value = true }
+    val enter by animateFloatAsState(if (shown.value) 1f else 0f, spring(dampingRatio = 0.46f, stiffness = 200f), label = "fab-in")
+    if (p < 0.02f && !visible) return
+    Button(
+        onClick = onClick,
+        fx = TapFx.forLabel(text),
+        shape = RoundedCornerShape(22.dp),
+        contentPadding = PaddingValues(horizontal = 18.dp),
+        modifier = modifier.align(Alignment.BottomEnd).padding(Spacing.m).heightIn(min = 60.dp).graphicsLayer {
+            val k = (p * enter).coerceAtLeast(0f)
+            scaleX = 0.5f + 0.5f * k; scaleY = scaleX; alpha = (k * 1.4f).coerceIn(0f, 1f)
+            translationY = (1f - k) * 90.dp.toPx() + sin(time.value * 1.6f) * 2.5.dp.toPx()
+            rotationZ = sin(time.value * 1.1f) * 0.9f
+        },
     ) {
-        ExtendedFloatingActionButton(
-            onClick = onClick,
-            expanded = expanded,
-            icon = { Icon(icon, contentDescription = null) },
-            text = { Text(text, style = MaterialTheme.typography.labelLarge) },
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            shape = CircleShape,
-            elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp, pressedElevation = 2.dp),
-            modifier = Modifier.pressScale(0.94f),
-        )
+        Icon(icon, contentDescription = if (expanded) null else text, modifier = Modifier.size(24.dp))
+        AnimatedVisibility(expanded, enter = expandHorizontally(spring(0.7f, 320f)) + fadeIn(), exit = shrinkHorizontally(spring(0.9f, 400f)) + fadeOut()) {
+            Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1, modifier = Modifier.padding(start = 8.dp))
+        }
     }
 }

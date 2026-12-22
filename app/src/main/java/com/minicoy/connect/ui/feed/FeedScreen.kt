@@ -45,7 +45,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import com.minicoy.connect.ui.components.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -112,11 +112,11 @@ fun FeedScreen(
                     Column {
                         Spacer(Modifier.height(20.dp))
                         Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            KineticText("Maliku today", MaterialTheme.typography.headlineLarge, MaterialTheme.colorScheme.onBackground, Modifier.weight(1f))
-                            androidx.compose.material3.IconButton(onClick = onSearchPeople) {
+                            KineticText("Maliku today", MaterialTheme.typography.headlineSmall, MaterialTheme.colorScheme.onBackground, Modifier.weight(1f))
+                            com.minicoy.connect.ui.components.IconButton(onClick = onSearchPeople) {
                                 androidx.compose.material3.Icon(Icons.Rounded.PersonSearch, "Find people", tint = MaterialTheme.colorScheme.onBackground)
                             }
-                            androidx.compose.material3.IconButton(onClick = onChats) {
+                            com.minicoy.connect.ui.components.IconButton(onClick = onChats) {
                                 androidx.compose.material3.Icon(Icons.AutoMirrored.Rounded.Send, "Messages", tint = MaterialTheme.colorScheme.onBackground)
                             }
                             // One tap to make anything: post, news, and (Phase 2) listings, polls, catch.

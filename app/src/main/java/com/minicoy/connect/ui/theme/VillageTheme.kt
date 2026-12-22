@@ -50,13 +50,22 @@ data class VillageTheme(
     /** Text on the gradient: dark on light mixes (yellow, white, lime), white on the rest. */
     val onGradient: Color get() = if (lerp(primary, secondary, 0.4f).luminance() > 0.55f) Color(0xFF111A22) else Color.White
 
-    /** A version of the primary that reads well as an app accent (buttons, links) in each theme. */
+    /**
+     * The primary as an app accent (buttons, links), readable in each theme. On light pages a pale
+     * colour deepens towards the village's own darker shade, so yellow turns amber or green rather
+     * than muddy; on dark pages it lifts towards white.
+     */
     fun accent(dark: Boolean): Color {
-        var c = primary
-        val bg = if (dark) Color(0xFF0A1620) else Color.White
-        var i = 0
-        // Nudge towards black (light theme) or white (dark theme) until WCAG AA against the page.
-        while (contrast(c, bg) < 4.5f && i < 20) { c = lerp(c, if (dark) Color.White else Color.Black, 0.08f); i++ }
+        val bg = if (dark) Color(0xFF06111B) else Color.White
+        val rich = when {
+            dark -> Color.White
+            tertiary.luminance() < 0.22f -> tertiary
+            primary.red > 0.8f && primary.green > 0.55f -> Color(0xFF9A5600)
+            else -> Color.Black
+        }
+        for (i in 0..20) { val c = lerp(primary, rich, i / 20f); if (contrast(c, bg) >= 4.6f) return c }
+        var c = rich
+        repeat(12) { if (contrast(c, bg) >= 4.6f) return c; c = lerp(c, if (dark) Color.White else Color.Black, 0.10f) }
         return c
     }
 
@@ -253,10 +262,10 @@ fun VillageEmblem(
 
 /**
  * The village backdrop: the primary and secondary colours mixed into a soft gradient, with the
- * emblem drifting large in the background and a few small copies floating by. Content sits on top.
+ * emblem moving large in the background. Content sits on top.
  */
 @Composable
-fun VillageBackdrop(theme: VillageTheme, modifier: Modifier = Modifier, emblemSize: Dp = 120.dp, minis: Boolean = true, content: @Composable BoxScope.() -> Unit = {}) {
+fun VillageBackdrop(theme: VillageTheme, modifier: Modifier = Modifier, emblemSize: Dp = 120.dp, minis: Boolean = true, emblemAt: Alignment = Alignment.CenterEnd, emblemAlpha: Float = 0.30f, content: @Composable BoxScope.() -> Unit = {}) {
     val time = rememberSceneTime()
     androidx.compose.foundation.layout.BoxWithConstraints(
         modifier.clipToBounds().drawBehind {
@@ -273,24 +282,8 @@ fun VillageBackdrop(theme: VillageTheme, modifier: Modifier = Modifier, emblemSi
             }
         },
     ) {
-        val widthPx = constraints.maxWidth.toFloat()
-        val heightPx = constraints.maxHeight.toFloat().takeIf { it < 100000f } ?: 400f
-        VillageEmblem(theme, emblemSize, Modifier.align(Alignment.CenterEnd).graphicsLayer { alpha = 0.30f; translationX = emblemSize.toPx() * 0.15f },
+        VillageEmblem(theme, emblemSize, Modifier.align(emblemAt).graphicsLayer { alpha = emblemAlpha; if (emblemAt == Alignment.CenterEnd) translationX = emblemSize.toPx() * 0.15f },
             badge = false, tint = theme.onGradient)
-        // (Small drifting copies removed: only the living emblems move, in place.)
-        if (false && minis) repeat(2) { i ->
-            val drift = time.value * (10f + i * 6f) + i * 140f
-            VillageEmblem(
-                theme, emblemSize * 0.28f,
-                Modifier.align(Alignment.TopStart).graphicsLayer {
-                    alpha = 0.22f
-                    translationX = (drift % (widthPx + 200f)) - 100f
-                    translationY = heightPx * (0.12f + 0.45f * i) + sin(time.value * 0.8f + i) * 10f
-                },
-                phase = i * 1.7f,
-                badge = false, tint = theme.onGradient,
-            )
-        }
         content()
     }
 }
@@ -298,31 +291,29 @@ fun VillageBackdrop(theme: VillageTheme, modifier: Modifier = Modifier, emblemSi
 
 
 /**
- * Full-screen page background in the village theme: the page colour, a faint wash of the
- * primary and secondary from the top corner, and the emblem silhouette slowly drifting large
- * in the lower corner. Very low contrast so reading is never affected.
+ * The village's share of the beach, laid over the sand of every tab: a wash of its two colours from
+ * the top corner, and its emblem drawn large in the sand above the tide. Very low contrast, so
+ * reading is never affected.
  */
 @Composable
 fun VillagePageBackground(theme: VillageTheme) {
-    val page = androidx.compose.material3.MaterialTheme.colorScheme.background
     val dark = LocalDarkTheme.current
     val second = if (theme.secondary.luminance() > 0.9f || theme.secondary.luminance() < 0.02f) theme.tertiary else theme.secondary
     androidx.compose.foundation.layout.BoxWithConstraints(
         Modifier.fillMaxSize().drawBehind {
-            drawRect(page)
             drawRect(Brush.linearGradient(
-                listOf(theme.primary.copy(alpha = if (dark) 0.16f else 0.14f), second.copy(alpha = if (dark) 0.08f else 0.07f), Color.Transparent),
-                start = Offset(size.width, 0f), end = Offset(0f, size.height * 0.75f),
+                listOf(theme.primary.copy(alpha = if (dark) 0.10f else 0.09f), second.copy(alpha = if (dark) 0.03f else 0.06f), Color.Transparent),
+                start = Offset(size.width, 0f), end = Offset(size.width * 0.1f, size.height * 0.6f),
             ))
         },
     ) {
         val w = maxWidth
         VillageEmblem(
-            theme, w * 0.9f,
-            Modifier.align(Alignment.BottomEnd).graphicsLayer {
-                alpha = if (dark) 0.08f else 0.09f
-                translationX = size.width * 0.22f
-                translationY = size.height * 0.06f
+            theme, w * 0.82f,
+            Modifier.align(Alignment.CenterEnd).graphicsLayer {
+                alpha = if (dark) 0.07f else 0.09f
+                translationX = size.width * 0.26f
+                translationY = size.height * 0.10f
             },
             animate = true, badge = false, tint = theme.primary,
         )

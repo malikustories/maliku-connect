@@ -64,6 +64,8 @@ class MainActivity : ComponentActivity() {
 
         if (savedInstanceState == null) { handleAuthLink(intent); handlePushTap(intent) }
         val playIntro = savedInstanceState == null
+        // The eleven roofs of the 3D island carry the eleven villages' colours.
+        com.minicoy.connect.ui.three.setIslandRoofs(com.minicoy.connect.ui.theme.VillageThemes.all.values.map { it.primary })
         setContent {
             val mode by container.appearance.mode.collectAsStateWithLifecycle()
             val dark = when (mode) {
@@ -104,6 +106,7 @@ class MainActivity : ComponentActivity() {
                 val villageTheme = if (useVillage) com.minicoy.connect.ui.theme.VillageThemes.of(myVillage) else null
                 MinicoyTheme(dark, accent, villageTheme) {
                     ProvideIdleClock {
+                        com.minicoy.connect.ui.sea.ProvideShore {
                         // Surface sets the default text/icon colour for every screen (black text in dark mode otherwise).
                         androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                           Box(Modifier.fillMaxSize()) {
@@ -111,6 +114,7 @@ class MainActivity : ComponentActivity() {
                             // Remote settings: maintenance, required update, "update available" card.
                             if (introDone) com.minicoy.connect.ui.RemoteGates(isAdmin = (appState as? AppState.Ready)?.profile?.isAdmin == true)
                             if (!introDone) SplashIntro(ready = appState !is AppState.Loading, onFinished = { introDone = true })
+                        }
                         }
                         }
                     }

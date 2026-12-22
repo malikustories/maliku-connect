@@ -23,22 +23,22 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import com.minicoy.connect.ui.components.AlertDialog
+import com.minicoy.connect.ui.components.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
+import com.minicoy.connect.ui.components.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.minicoy.connect.ui.components.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import com.minicoy.connect.ui.components.TextButton
+import com.minicoy.connect.ui.components.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -87,7 +87,7 @@ fun OrderScreen(orderId: String, onBack: () -> Unit, onOpenBusiness: (String) ->
         val o = s.order
         when {
             o == null && s.loading -> SkeletonCards(2, Modifier.padding(top = 8.dp))
-            o == null -> EmptyState("Order not found", "It may have been removed with the restaurant.", icon = LineIcons.Store)
+            o == null -> EmptyState("Order not found", "It may have been removed with the restaurant.", thing = com.minicoy.connect.ui.three.Thing.Chest, icon = LineIcons.Store)
             else -> {
                 val mineAsOwner = o.business?.ownerId == vm.myId
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -252,7 +252,7 @@ fun MyOrdersScreen(onBack: () -> Unit, onOpenOrder: (String) -> Unit) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when {
                     s.loading -> item { SkeletonCards(2) }
-                    s.orders.isEmpty() -> item { EmptyState("No orders yet", "Order food from a restaurant in the Market tab, then collect it and pay cash.", icon = LineIcons.Store) }
+                    s.orders.isEmpty() -> item { EmptyState("No orders yet", "Order food from a restaurant in the Market tab, then collect it and pay cash.", thing = com.minicoy.connect.ui.three.Thing.Fish, icon = LineIcons.Store) }
                     else -> items(s.orders, key = { it.id }) { o -> OrderCard(o, false, false, { onOpenOrder(o.id) }, {}, {}) }
                 }
             }
@@ -316,7 +316,7 @@ fun MyBusinessScreen(onBack: () -> Unit, onOpenBusiness: (String) -> Unit, onAdd
             when {
                 s.loading -> item { SkeletonCards(2) }
                 s.businesses.isEmpty() -> item {
-                    EmptyState("Put your business on Maliku", "Add your restaurant, shop or market: menu or products with prices, offers, and pickup orders.",
+                    EmptyState("Put your business on Maliku", "Add your restaurant, shop or market: menu or products with prices, offers, and pickup orders.", thing = com.minicoy.connect.ui.three.Thing.Shop,
                         icon = LineIcons.Store, ctaLabel = "Add your business", onCta = onAdd)
                 }
                 else -> items(s.businesses, key = { it.id }) { b -> BusinessRow(b, badge = s.waiting[b.id] ?: 0) { onOpenBusiness(b.id) } }

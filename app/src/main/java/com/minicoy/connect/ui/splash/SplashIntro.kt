@@ -2,18 +2,22 @@ package com.minicoy.connect.ui.splash
 
 import android.content.Context
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -22,210 +26,196 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import androidx.compose.ui.zIndex
 import com.minicoy.connect.R
-import com.minicoy.connect.ui.motion.Aqua
 import com.minicoy.connect.ui.motion.KineticText
 import com.minicoy.connect.ui.motion.Motion
 import com.minicoy.connect.ui.motion.RiseText
 import com.minicoy.connect.ui.motion.rememberReduceMotion
-import com.minicoy.connect.ui.motion.rememberSceneTime
-import kotlinx.coroutines.delay
+import com.minicoy.connect.ui.sea.SeaPainter
+import com.minicoy.connect.ui.sea.SeaPixel
+import com.minicoy.connect.ui.sea.ShoreEngine
+import com.minicoy.connect.ui.sea.hash01
+import com.minicoy.connect.ui.sea.shorePalette
+import com.minicoy.connect.ui.theme.LocalDarkTheme
+import com.minicoy.connect.ui.three.IslandStage
+import com.minicoy.connect.ui.three.Spin
+import com.minicoy.connect.ui.three.islandReady
+import com.minicoy.connect.ui.three.spinnable
 import kotlin.math.PI
-import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.max
-import kotlin.math.pow
+import kotlin.math.ceil
+import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
+/** Must match splash_bg, the colour of the system launch screen. */
 private val Deep = Color(0xFF062330)
-private val DeepLight = Color(0xFF0C4A55)
 
-// Where things sit in the logo art, as fractions of its width/height.
-private val Lamp = Offset(0.598f, 0.395f)
-private val MoonCentre = Offset(0.414f, 0.467f)
-private const val CORNER = 0.19f
+/** What the big wave is doing at the end. */
+private enum class Wash { None, Rising, Draining }
 
 /**
- * Animated intro over the app while it starts: the logo springs up out of the system splash, the
- * lighthouse beam sweeps, gulls cross the moon, light glitters on the water, and the name types in.
- * It stays until the app knows who's signed in, then zooms away.
+ * Opening scene. The logo rises out of the system launch screen, turns over in 3D and becomes the
+ * real Minicoy, which drops into the sea with a splash. When the app is ready one big pixel wave
+ * covers the screen and drains away, leaving the first page with the same sea at its foot.
  */
 @Composable
 fun SplashIntro(ready: Boolean, onFinished: () -> Unit) {
     val context = LocalContext.current
     val reduce = rememberReduceMotion()
-    val time = rememberSceneTime()
-    val enter = remember { Animatable(0f) }
-    val exit = remember { Animatable(0f) }
-    var minDone by remember { mutableStateOf(false) }
+    val dark = LocalDarkTheme.current
     val firstTime = remember {
         val prefs = context.getSharedPreferences("intro", Context.MODE_PRIVATE)
         val first = !prefs.getBoolean("seen", false)
         prefs.edit().putBoolean("seen", true).apply()
         first
     }
+    val dawn = remember { Animatable(0f) }
+    val logo = remember { Animatable(0f) }
+    val flip = remember { Animatable(0f) }
+    val drop = remember { Animatable(1f) }
+    val wash = remember { Animatable(0f) }
+    var phase by remember { mutableStateOf(Wash.None) }
+    var minDone by remember { mutableStateOf(false) }
+    val spin = remember { Spin(yaw = 0.05f, drift = 0.30f, rest = 0.34f) }
 
-    LaunchedEffect(Unit) { enter.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 120f)) }
-    LaunchedEffect(Unit) {
-        delay(if (reduce) 500 else if (firstTime) 2800 else 1700)
-        minDone = true
-    }
-    LaunchedEffect(minDone, ready) {
-        if (minDone && ready) {
-            exit.animateTo(1f, tween(if (reduce) 200 else 600, easing = Motion.EaseSmooth))
-            onFinished()
-        }
-    }
-
-    Box(
+    BoxWithConstraints(
         Modifier.fillMaxSize()
             .semantics { contentDescription = "Minicoy Connect is starting" }
-            .clickable(remember { MutableInteractionSource() }, indication = null) {}
-            .graphicsLayer { alpha = 1f - exit.value }
-            .drawBehind { drawBackdrop(time.value, enter.value) },
-        contentAlignment = Alignment.Center,
+            .clickable(remember { MutableInteractionSource() }, indication = null) {},
     ) {
-        // The logo shrinks on short screens (landscape) so the name below it always fits.
-        val logoSize = minOf(220, (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.42f).toInt()).dp
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Box(
-                Modifier.size(logoSize).graphicsLayer {
-                    // Starts at the system splash icon size (156dp) so the hand-over doesn't jump.
-                    val s = lerp(156f / 220f, 1f, enter.value) * (1f + 0.14f * exit.value)
-                    scaleX = s; scaleY = s
-                    alpha = enter.value.coerceIn(0f, 1f)
-                },
-            ) {
-                Image(painterResource(R.drawable.logo_art), contentDescription = null, modifier = Modifier.fillMaxSize())
-                Canvas(Modifier.fillMaxSize()) { drawLogoLife(time.value) }
+        val pixel = with(LocalDensity.current) { SeaPixel.toPx() }.roundToInt().coerceAtLeast(1)
+        val cols = ceil(constraints.maxWidth / pixel.toFloat()).toInt().coerceIn(1, 420)
+        val rows = ceil(constraints.maxHeight / pixel.toFloat()).toInt().coerceIn(1, 520)
+        val calm = rows * 0.36f
+        val engine = remember(cols, rows) { ShoreEngine(cols, rows).also { it.level = calm; it.swell = 5f; repeat(30) { _ -> it.step(0.05f) } } }
+        val painter = remember(cols, rows) { SeaPainter(cols, rows) }
+        val palette = remember(dark) { shorePalette(dark, Deep, wet = false) }
+        var sea by remember { mutableStateOf<ImageBitmap?>(null) }
+
+        LaunchedEffect(engine) {
+            if (reduce) return@LaunchedEffect
+            var last = withFrameNanos { it }
+            while (true) {
+                val now = withFrameNanos { it }
+                val gone = (now - last) / 1_000_000_000f
+                // Gentle while it waits, every frame once the big wave runs.
+                if (phase == Wash.None && gone < 0.045f) continue
+                last = now
+                val w = wash.value
+                sea = withContext(Dispatchers.Default) {
+                    synchronized(engine) {
+                        engine.level = when (phase) { Wash.None -> calm; Wash.Rising -> lerp(calm, rows * 1.14f, w); Wash.Draining -> lerp(rows * 1.14f, -rows * 0.06f, w) }
+                        engine.step(gone.coerceAtMost(0.05f))
+                        painter.paint(engine, palette)
+                    }
+                }
             }
-            Spacer(Modifier.height(if (logoSize < 200.dp) 16.dp else 36.dp))
-            KineticText(
-                "Minicoy Connect",
-                MaterialTheme.typography.headlineLarge,
-                Color.White,
-                startDelay = if (firstTime) 700 else 350,
-            )
-            Spacer(Modifier.height(4.dp))
-            RiseText(
-                "Maliku, together",
-                MaterialTheme.typography.bodyLarge,
-                Color.White.copy(alpha = 0.72f),
-                delayMillis = if (firstTime) 1300 else 750,
-            )
         }
+        LaunchedEffect(Unit) {
+            if (reduce) { dawn.snapTo(1f); logo.snapTo(1f); delay(500); minDone = true; return@LaunchedEffect }
+            launch { logo.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 140f)) }
+            launch { delay(120); dawn.animateTo(1f, tween(700, easing = FastOutSlowInEasing)) }
+            delay(if (firstTime) 700 else 420)
+            // Turn over only once the island is ready to be on the other side.
+            withTimeoutOrNull(1100) { while (!islandReady()) delay(16) }
+            launch { flip.animateTo(1f, tween(620, easing = FastOutSlowInEasing)) }
+            delay(330)
+            drop.animateTo(0f, spring(dampingRatio = 0.46f, stiffness = 130f), initialVelocity = 0f) {
+                // The moment it first touches the water.
+                if (value < 0.02f && velocity < -0.5f) synchronized(engine) { engine.poke(cols / 2f, calm - 6f, 3.2f); engine.poke(cols * 0.32f, calm - 4f, 1.6f); engine.poke(cols * 0.68f, calm - 4f, 1.6f) }
+            }
+            delay(if (firstTime) 900 else 60)
+            minDone = true
+        }
+        LaunchedEffect(minDone, ready) {
+            if (!minDone || !ready) return@LaunchedEffect
+            if (reduce) { wash.animateTo(1f, tween(200)); onFinished(); return@LaunchedEffect }
+            phase = Wash.Rising
+            wash.animateTo(1f, tween(430, easing = FastOutSlowInEasing))
+            wash.snapTo(0f); phase = Wash.Draining
+            wash.animateTo(1f, tween(620, easing = Motion.EaseSwap))
+            onFinished()
+        }
+
+        if (phase != Wash.Draining) {
+            val h = maxHeight
+            Canvas(Modifier.fillMaxSize()) { drawSky(dawn.value, dark) }
+            Column(Modifier.fillMaxWidth().offset(y = h * 0.13f), horizontalAlignment = Alignment.CenterHorizontally) {
+                KineticText("Minicoy Connect", MaterialTheme.typography.displaySmall, Color.White, startDelay = if (firstTime) 900 else 480)
+                Spacer(Modifier.height(4.dp))
+                RiseText("Maliku, together", MaterialTheme.typography.titleMedium, Color.White.copy(alpha = 0.88f), delayMillis = if (firstTime) 1500 else 850)
+            }
+            val stage = minOf(maxWidth * 1.04f, h * 0.56f)
+            if (flip.value > 0.42f && !reduce) Box(Modifier.zIndex(1f).align(Alignment.TopCenter).offset(y = h * 0.67f - stage * 0.60f).requiredSize(stage).graphicsLayer {
+                val q = ((flip.value - 0.5f) * 2f).coerceIn(0f, 1f)
+                cameraDistance = 14f
+                rotationY = (1f - q) * -90f
+                translationY = -drop.value * size.height * 0.16f
+                alpha = if (q > 0f) 1f else 0f
+            }) { IslandStage(spin, if (dark) 0f else 1f, Modifier.fillMaxSize().spinnable(spin), distance = 72f, lookY = 3.2f, clouds = false) }
+        }
+        sea?.let { img -> Canvas(Modifier.fillMaxSize().zIndex(if (phase == Wash.None) 0f else 2f).graphicsLayer { alpha = if (phase == Wash.None) dawn.value else 1f }) {
+            drawImage(img, dstOffset = IntOffset(0, size.height.roundToInt() - img.height * pixel), dstSize = IntSize(img.width * pixel, img.height * pixel), filterQuality = FilterQuality.None)
+        } }
+        // The logo on its way round.
+        if (phase == Wash.None && (flip.value < 0.5f || reduce)) Image(
+            painterResource(R.drawable.logo_art), contentDescription = null,
+            modifier = Modifier.zIndex(1f).align(Alignment.Center).size(200.dp).graphicsLayer {
+                // Starts at the system splash icon's size so the hand-over doesn't jump.
+                val s = lerp(152f / 200f, 1f, logo.value) * (1f + 0.10f * sin(flip.value * PI.toFloat()))
+                scaleX = s; scaleY = s
+                cameraDistance = 14f
+                rotationY = (flip.value * 2f).coerceAtMost(1f) * 90f
+                translationY = flip.value * size.height * 0.22f
+                alpha = if (reduce) 1f - wash.value else 1f
+            },
+        )
     }
 }
 
-private val sparkles = List(28) { i -> floatArrayOf((i * 0.618f) % 1f, (i * 0.381f) % 1f, 0.02f + (i % 5) * 0.012f, 1f + (i % 3) * 0.8f) }
+private val stars = List(54) { i -> floatArrayOf(hash01(i, 11), hash01(i, 37), 0.6f + hash01(i, 71) * 1.2f) }
 
-private fun DrawScope.drawBackdrop(t: Float, enter: Float) {
-    val c = Offset(size.width / 2, size.height / 2 - 40.dp.toPx())
-    drawRect(Brush.radialGradient(listOf(DeepLight, Deep), c, size.maxDimension * 0.7f))
-    // Sparkles drifting up like plankton light
-    sparkles.forEach { (x, y, speed, r) ->
-        val p = (y + t * speed) % 1f
-        val a = 0.35f * sin(PI.toFloat() * p) * (0.6f + 0.4f * sin(t * 2f + x * 9f))
-        drawCircle(Aqua.copy(alpha = a.coerceIn(0f, 1f)), r.dp.toPx(), Offset(x * size.width, size.height * (1f - p)))
-    }
-    // Water ripples spreading out from the logo
-    val base = 110.dp.toPx()
-    repeat(3) { i ->
-        val p = ((t / 2.6f) + i / 3f) % 1f
-        val r = base * (0.9f + 1.6f * p)
-        drawCircle(Aqua.copy(alpha = 0.28f * (1f - p) * enter.coerceIn(0f, 1f)), r, c, style = Stroke(1.5.dp.toPx()))
-    }
-}
-
-/** Motion layered on top of the still logo art, clipped to its rounded square. */
-private fun DrawScope.drawLogoLife(t: Float) {
-    val w = size.width; val h = size.height
-    val clip = Path().apply { addRoundRect(RoundRect(0f, 0f, w, h, CornerRadius(w * CORNER))) }
-    clipPath(clip) {
-        // Moon breathing
-        val moon = Offset(MoonCentre.x * w, MoonCentre.y * h)
-        val breathe = 0.5f + 0.5f * sin(t * 2f * PI.toFloat() / 4f)
-        drawCircle(
-            Brush.radialGradient(listOf(Color.White.copy(alpha = 0.18f * breathe), Color.Transparent), moon, w * 0.5f),
-            w * 0.5f, moon,
-        )
-        // Lighthouse beam: a slow 3D sweep, brightest when it faces us
-        val lamp = Offset(Lamp.x * w, Lamp.y * h)
-        val theta = t * 1.6f
-        val reach = cos(theta)
-        val facing = (1f - abs(reach)).pow(4)
-        val len = w * 0.9f * reach
-        if (abs(len) > 2f) {
-            val spread = h * 0.11f * abs(reach)
-            val beam = Path().apply {
-                moveTo(lamp.x, lamp.y - 2.dp.toPx()); lineTo(lamp.x + len, lamp.y - spread)
-                lineTo(lamp.x + len, lamp.y + spread); lineTo(lamp.x, lamp.y + 2.dp.toPx()); close()
-            }
-            drawPath(
-                beam,
-                Brush.horizontalGradient(
-                    listOf(Color(1f, 0.97f, 0.8f, 0.55f), Color.Transparent),
-                    startX = lamp.x, endX = lamp.x + len,
-                ),
-            )
-        }
-        val glowR = w * (0.035f + 0.09f * facing)
-        drawCircle(
-            Brush.radialGradient(listOf(Color(1f, 0.98f, 0.85f, 0.75f + 0.25f * facing), Color.Transparent), lamp, glowR),
-            glowR, lamp,
-        )
-        // Glitter on the water
-        repeat(7) { i ->
-            val y = h * (0.845f + i * 0.02f)
-            val x = w * (0.42f + 0.12f * sin(t * (0.7f + i * 0.13f) + i * 1.3f))
-            val a = 0.5f * (0.5f + 0.5f * sin(t * 3f + i * 2.1f))
-            val half = w * (0.025f + 0.012f * (i % 3))
-            drawLine(Color.White.copy(alpha = a), Offset(x - half, y), Offset(x + half, y), 1.6.dp.toPx(), StrokeCap.Round)
-        }
-        // Gulls gliding across the sky, wings flapping
-        repeat(3) { i ->
-            val p = ((t / 7f) + i * 0.33f) % 1f
-            val x = w * (-0.1f + 1.2f * p)
-            val y = h * (0.12f + 0.07f * i) + sin(t * 1.3f + i) * h * 0.012f
-            val span = w * (0.035f - i * 0.006f)
-            val flap = sin(t * 7f + i * 1.7f) * span * 0.45f
-            val gull = Path().apply {
-                moveTo(x - span, y - flap)
-                quadraticTo(x - span * 0.45f, y - span * 0.35f, x, y)
-                quadraticTo(x + span * 0.45f, y - span * 0.35f, x + span, y - flap)
-            }
-            drawPath(gull, Color.White.copy(alpha = 0.9f), style = Stroke(max(1.2.dp.toPx(), span * 0.12f), cap = StrokeCap.Round))
-        }
-        // Glossy light sweep across the badge every few seconds
-        val sweep = ((t - 0.8f) / 3.2f) % 1f
-        if (t > 0.8f && sweep < 0.35f) {
-            val sx = lerp(-0.6f, 1.6f, sweep / 0.35f) * w
-            drawRect(
-                Brush.linearGradient(
-                    listOf(Color.Transparent, Color.White.copy(alpha = 0.22f), Color.Transparent),
-                    start = Offset(sx - w * 0.25f, 0f), end = Offset(sx + w * 0.25f, h),
-                ),
-            )
-        }
+/** Deep launch colour opening into a lagoon morning, or a night full of stars. */
+private fun DrawScope.drawSky(p: Float, dark: Boolean) {
+    drawRect(Deep)
+    val sky = if (dark) listOf(Color(0xFF04101F), Color(0xFF0A2A4A), Color(0xFF12506E)) else listOf(Color(0xFF1C8FCB), Color(0xFF5CC4E6), Color(0xFFFFE9BF))
+    drawRect(Brush.verticalGradient(sky, endY = size.height * 0.68f), alpha = p)
+    val sun = Offset(size.width * 0.78f, size.height * lerp(0.44f, 0.36f, p))
+    val r = size.width * 0.075f
+    val body = if (dark) Color(0xFFF4F1DC) else Color(0xFFFFF3C4)
+    drawCircle(Brush.radialGradient(listOf(body.copy(alpha = 0.55f), Color.Transparent), sun, r * 4.5f), r * 4.5f, sun, alpha = p)
+    drawCircle(body, r, sun, alpha = p)
+    if (dark) stars.forEach { (x, y, s) -> drawCircle(Color.White, s.dp.toPx(), Offset(x * size.width, y * size.height * 0.55f), alpha = p * (0.35f + 0.5f * ((x * 7f) % 1f))) }
+    else repeat(3) { i ->
+        val x = size.width * (0.18f + i * 0.24f) + p * 26.dp.toPx() * (i + 1); val y = size.height * (0.31f + 0.035f * i); val s = (9 - i * 2).dp.toPx()
+        val wing = Path().apply { moveTo(x - s, y); quadraticTo(x - s * 0.45f, y - s * 0.6f, x, y); quadraticTo(x + s * 0.45f, y - s * 0.6f, x + s, y) }
+        drawPath(wing, Color.White, alpha = p * 0.9f, style = Stroke(1.8.dp.toPx(), cap = StrokeCap.Round))
     }
 }

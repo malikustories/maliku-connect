@@ -44,19 +44,19 @@ import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Chat
 import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.AlertDialog
+import com.minicoy.connect.ui.components.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
+import com.minicoy.connect.ui.components.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.minicoy.connect.ui.components.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import com.minicoy.connect.ui.components.TextButton
+import com.minicoy.connect.ui.components.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -111,6 +111,14 @@ import kotlinx.coroutines.launch
 
 private val LostTone = Color(0xFFD0453F)
 private val FoundTone = Color(0xFF2E9E5B)
+
+/** The 3D object that stands for a group while it's empty. */
+private fun ClassifiedGroup.thing() = when (kinds.first()) {
+    "catch" -> com.minicoy.connect.ui.three.Thing.Fish
+    "lost", "found" -> com.minicoy.connect.ui.three.Thing.Chest
+    "hiring", "service" -> com.minicoy.connect.ui.three.Thing.Letter
+    else -> com.minicoy.connect.ui.three.Thing.Shop
+}
 
 fun ClassifiedGroup.emptyBody() = when (this) {
     ClassifiedGroup.Sell -> "Sell a boat, bike, phone or anything else to neighbours. Posts stay up for 30 days."
@@ -205,7 +213,7 @@ fun ClassifiedsScreen(groupKey: String, onBack: () -> Unit, onOpen: (String) -> 
                     items == null -> item { ErrorBanner(error) }
                     shown.isEmpty() -> item {
                         EmptyState(if (query.isNotBlank() || filter != null) "Nothing matches" else "Nothing here yet", group.emptyBody(),
-                            icon = LineIcons.Store, ctaLabel = "Post", onCta = { onPost(group.kinds.first()) })
+                            icon = LineIcons.Store, ctaLabel = "Post", onCta = { onPost(group.kinds.first()) }, thing = group.thing())
                     }
                     else -> items(shown, key = { it.id }) { c -> ClassifiedCard(c) { onOpen(c.id) } }
                 }
@@ -273,7 +281,7 @@ fun ClassifiedScreen(id: String, me: Profile, onBack: () -> Unit, onEdit: (Strin
         val x = c
         when {
             x == null && loading -> SkeletonCards(2, Modifier.padding(top = 8.dp))
-            x == null -> EmptyState("This post is gone", "It may have been removed or ended a while ago.", icon = LineIcons.Store)
+            x == null -> EmptyState("This post is gone", "It may have been removed or ended a while ago.", thing = com.minicoy.connect.ui.three.Thing.Shell, icon = LineIcons.Store)
             else -> {
                 val mineNow = x.ownerId == me.id
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
@@ -292,7 +300,7 @@ fun ClassifiedScreen(id: String, me: Profile, onBack: () -> Unit, onEdit: (Strin
                             if (!x.open) Text(x.status.replaceFirstChar { it.uppercase() }, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelMedium)
                             else if (x.expired) Text("Ended", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelMedium)
                         }
-                        Text(x.title, style = MaterialTheme.typography.headlineLarge)
+                        Text(x.title, style = MaterialTheme.typography.headlineMedium)
                         x.priceLine()?.let { Text(it, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary) }
                         x.quantity?.let { Text("Quantity: $it", style = MaterialTheme.typography.bodyLarge) }
                         listOfNotNull(x.place, x.village).joinToString(", ").takeIf { it.isNotEmpty() }?.let {

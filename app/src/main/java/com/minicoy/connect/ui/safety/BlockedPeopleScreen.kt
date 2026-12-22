@@ -1,5 +1,6 @@
 package com.minicoy.connect.ui.safety
 
+import com.minicoy.connect.ui.sea.islandPage
 import com.minicoy.connect.ui.motion.SkeletonCards
 import com.minicoy.connect.ui.components.TopBarButton
 import androidx.compose.foundation.background
@@ -21,9 +22,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.minicoy.connect.ui.components.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.minicoy.connect.ui.components.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -79,7 +80,7 @@ fun BlockedPeopleScreen(onBack: () -> Unit) {
     val vm: BlockedPeopleViewModel = viewModel { BlockedPeopleViewModel(container.moderationRepository) }
     val s by vm.state.collectAsStateWithLifecycle()
 
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().islandPage().statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             TopBarButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack)
             Text("Blocked people", style = MaterialTheme.typography.titleLarge)

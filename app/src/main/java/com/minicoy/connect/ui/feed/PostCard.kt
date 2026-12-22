@@ -39,15 +39,15 @@ import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.minicoy.connect.ui.components.AlertDialog
+import com.minicoy.connect.ui.components.DropdownMenu
+import com.minicoy.connect.ui.components.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.minicoy.connect.ui.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.minicoy.connect.ui.components.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -146,12 +146,10 @@ fun PostCard(
             }
         }
 
-        Text(
-            post.body,
-            style = MaterialTheme.typography.bodyLarge,
-            maxLines = if (expanded) Int.MAX_VALUE else 6,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        // Long posts can be dragged open right in the feed.
+        if (expanded) Text(post.body, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
+        else com.minicoy.connect.ui.components.DragOutText(
+            post.body, MaterialTheme.typography.bodyLarge, Modifier.padding(horizontal = 16.dp, vertical = 12.dp), lines = 6,
         )
 
         if (post.imageUrl != null) {

@@ -1,5 +1,6 @@
 package com.minicoy.connect.ui.social
 
+import com.minicoy.connect.ui.sea.islandPage
 import androidx.compose.material.icons.rounded.Cake
 import androidx.compose.ui.unit.sp
 import android.content.Context
@@ -41,19 +42,19 @@ import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Place
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import com.minicoy.connect.ui.components.AlertDialog
+import com.minicoy.connect.ui.components.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.minicoy.connect.ui.components.DropdownMenu
+import com.minicoy.connect.ui.components.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.minicoy.connect.ui.components.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.minicoy.connect.ui.components.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.minicoy.connect.ui.components.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -272,7 +273,7 @@ fun UserProfileScreen(
     var birthday by remember { mutableStateOf<com.minicoy.connect.data.model.BirthdayPerson?>(null) }
     LaunchedEffect(userId) { birthday = runCatching { container.profileRepository.birthdaysToday().firstOrNull { it.id == userId } }.getOrNull() }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Box(Modifier.fillMaxSize().islandPage()) {
         ProfileLayout(
             extraHeader = birthday?.let { b -> {
                 item("birthday") {
@@ -373,7 +374,7 @@ fun ProfileLayout(
     var grid by rememberSaveable { mutableStateOf(true) }
     Column(Modifier.fillMaxSize()) {
         topBar()
-        androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+        com.minicoy.connect.ui.components.PullToRefreshBox(
             isRefreshing = loading && card != null, onRefresh = onRetry, modifier = Modifier.weight(1f).fillMaxWidth(),
         ) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 112.dp)) {
@@ -643,7 +644,7 @@ fun BirthdayBanner(b: com.minicoy.connect.data.model.BirthdayPerson, onWish: () 
             Text(if (b.isMe) "Happy birthday to you!" else "It's ${b.fullName.substringBefore(' ')}'s birthday today", style = MaterialTheme.typography.titleMedium)
             Text(if (b.wishes > 0) "${b.wishes} wish${if (b.wishes == 1) "" else "es"} so far" else "Be the first to wish", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (!b.isMe) androidx.compose.material3.Button(onClick = onWish, enabled = !b.wishedByMe, shape = RoundedCornerShape(12.dp)) {
+        if (!b.isMe) com.minicoy.connect.ui.components.Button(onClick = onWish, enabled = !b.wishedByMe, shape = RoundedCornerShape(18.dp)) {
             Text(if (b.wishedByMe) "Wished" else "Wish")
         }
     }

@@ -1,5 +1,6 @@
 package com.minicoy.connect.ui.chat
 
+import com.minicoy.connect.ui.sea.islandPage
 import androidx.compose.material.icons.rounded.WavingHand
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -47,16 +48,16 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.minicoy.connect.ui.components.DropdownMenu
+import com.minicoy.connect.ui.components.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.minicoy.connect.ui.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.minicoy.connect.ui.components.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -227,7 +228,7 @@ fun ChatScreen(id: String, onBack: () -> Unit, onGroupInfo: () -> Unit, onOpenUs
     val mediaUrl: suspend (String) -> String? = { vm.mediaUrl(it) }
 
     CompositionLocalProvider(LocalVoicePlayer provides voice) {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Box(Modifier.fillMaxSize().islandPage()) {
             Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
                 // ---------------------------------------------------- header
                 if (s.searchOpen) {
@@ -482,7 +483,7 @@ private fun SearchHeader(query: String, onQuery: (String) -> Unit, onClose: () -
 @Composable
 private fun SearchResults(s: ChatViewModel.State, vm: ChatViewModel) {
     val people = s.people
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Column(Modifier.fillMaxSize().islandPage()) {
         when {
             s.searching && s.searchResults.isEmpty() -> SkeletonCards(3, Modifier.padding(top = 8.dp), withAvatar = false)
             s.searchResults.isEmpty() -> Text(

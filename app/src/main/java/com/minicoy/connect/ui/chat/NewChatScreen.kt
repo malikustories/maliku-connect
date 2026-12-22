@@ -1,5 +1,6 @@
 package com.minicoy.connect.ui.chat
 
+import com.minicoy.connect.ui.sea.islandPage
 import com.minicoy.connect.ui.motion.SkeletonCards
 import com.minicoy.connect.ui.components.TopBarButton
 import androidx.compose.animation.AnimatedVisibility
@@ -34,7 +35,7 @@ import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.minicoy.connect.ui.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -175,7 +176,7 @@ fun NewChatScreen(
     LaunchedEffect(s.done) { if (s.done) onClose() }
 
     Column(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+        Modifier.fillMaxSize().islandPage()
             .statusBarsPadding().navigationBarsPadding().imePadding(),
     ) {
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {

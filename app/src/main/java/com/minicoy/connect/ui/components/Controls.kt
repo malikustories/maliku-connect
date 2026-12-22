@@ -1,5 +1,19 @@
 package com.minicoy.connect.ui.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import com.minicoy.connect.ui.motion.TapFx
+import com.minicoy.connect.ui.motion.rememberIdleTime
+import kotlin.math.sin
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -19,13 +33,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -41,9 +50,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import com.minicoy.connect.ui.motion.pressScale
 
-/** Full-width pill button with a built-in loading state. Primary actions live in the thumb zone. */
+/** Full-width key with a built-in loading state. Primary actions live in the thumb zone. */
 @Composable
 fun PrimaryButton(
     text: String,
@@ -55,39 +63,33 @@ fun PrimaryButton(
     Button(
         onClick = onClick,
         enabled = enabled && !loading,
-        shape = CircleShape,
-        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp).pressScale(0.97f),
-        colors = ButtonDefaults.buttonColors(
-            disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
-            disabledContentColor = MaterialTheme.colorScheme.onPrimary,
-        ),
+        modifier = modifier.fillMaxWidth().heightIn(min = 60.dp),
+        fx = TapFx.forLabel(text),
     ) {
-        if (loading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(24.dp),
-                color = MaterialTheme.colorScheme.onPrimary,
-                strokeWidth = 2.dp,
-            )
-        } else {
-            Text(text, style = MaterialTheme.typography.labelLarge)
+        AnimatedContent(loading, transitionSpec = { (scaleIn(initialScale = 0.6f) + fadeIn()) togetherWith (scaleOut(targetScale = 0.6f) + fadeOut()) }, label = "loading") { busy ->
+            if (busy) SurfDots() else Text(text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
         }
     }
 }
 
-/** Secondary action: 5% lagoon fill, lagoon text. */
+/** Waiting: three buoys riding a swell. */
+@Composable
+fun SurfDots(modifier: Modifier = Modifier, color: Color = LocalContentColor.current) {
+    val t = rememberIdleTime()
+    Canvas(modifier.size(46.dp, 24.dp)) {
+        repeat(3) { i ->
+            val y = center.y + sin(t.value * 6f - i * 0.9f) * 5.dp.toPx()
+            drawCircle(color, 4.dp.toPx(), Offset(center.x + (i - 1) * 15.dp.toPx(), y))
+        }
+    }
+}
+
+/** Secondary action: a pale key in the app's colour. */
 @Composable
 fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    OutlinedButton(
-        onClick = onClick,
-        enabled = enabled,
-        shape = CircleShape,
-        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp).pressScale(0.97f),
-        border = null,
-        colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
-            contentColor = MaterialTheme.colorScheme.primary,
-        ),
-    ) { Text(text, style = MaterialTheme.typography.labelLarge) }
+    FilledTonalButton(onClick = onClick, enabled = enabled, modifier = modifier.fillMaxWidth().heightIn(min = 56.dp), fx = TapFx.forLabel(text)) {
+        Text(text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+    }
 }
 
 @Composable
@@ -113,7 +115,7 @@ fun MinicoyTextField(
         modifier = modifier.fillMaxWidth(),
         singleLine = singleLine,
         minLines = minLines,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
         keyboardActions = KeyboardActions(onAny = { onImeAction() }),
         visualTransformation = if (isPassword && !visible) PasswordVisualTransformation() else VisualTransformation.None,

@@ -1,5 +1,6 @@
 package com.minicoy.connect.ui.feed
 
+import com.minicoy.connect.ui.sea.islandPage
 import com.minicoy.connect.ui.motion.SkeletonCards
 import com.minicoy.connect.ui.components.TopBarButton
 import androidx.compose.foundation.background
@@ -30,7 +31,7 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.minicoy.connect.ui.components.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -283,7 +284,7 @@ fun PostDetailScreen(
     LaunchedEffect(s.deleted) { if (s.deleted) onBack() }
     LaunchedEffect(s.message) { s.message?.let { snackbar.showSnackbar(it); vm.messageShown() } }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Box(Modifier.fillMaxSize().islandPage()) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
             Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 TopBarButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack)
@@ -294,7 +295,7 @@ fun PostDetailScreen(
             when {
                 s.loading && post == null -> Box(Modifier.weight(1f).fillMaxWidth()) { SkeletonCards(2, Modifier.padding(top = 8.dp)) }
                 post == null -> Column(Modifier.weight(1f).padding(24.dp)) { ErrorBanner(s.error ?: "This post is no longer available.") }
-                else -> androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+                else -> com.minicoy.connect.ui.components.PullToRefreshBox(
                     isRefreshing = s.loading, onRefresh = vm::load, modifier = Modifier.weight(1f).fillMaxWidth(),
                 ) { LazyColumn(
                     Modifier.fillMaxSize(),
@@ -413,12 +414,12 @@ private fun CommentRow(
     var reporting by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     if (reporting) ReportDialog(title = "Report this comment", onDismiss = { reporting = false }, onReport = { reporting = false; onReport(it) })
-    if (confirmDelete) androidx.compose.material3.AlertDialog(
+    if (confirmDelete) com.minicoy.connect.ui.components.AlertDialog(
         onDismissRequest = { confirmDelete = false },
         title = { Text("Delete this comment?") },
         text = { Text(if (isReply) "It will be removed for everyone." else "It will be removed for everyone, with its replies.") },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = { confirmDelete = false; onDelete() }) { Text("Delete") } },
-        dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+        confirmButton = { com.minicoy.connect.ui.components.TextButton(onClick = { confirmDelete = false; onDelete() }) { Text("Delete") } },
+        dismissButton = { com.minicoy.connect.ui.components.TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
     )
     val coral = MaterialTheme.colorScheme.tertiary
     Row(modifier.fillMaxWidth().padding(start = if (isReply) 56.dp else 16.dp, end = 8.dp, top = 6.dp, bottom = 2.dp)) {

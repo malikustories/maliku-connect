@@ -1,5 +1,12 @@
 package com.minicoy.connect.ui.market
 
+import androidx.compose.foundation.layout.heightIn
+import com.minicoy.connect.ui.motion.TapFx
+import com.minicoy.connect.ui.motion.rememberTapFx
+import com.minicoy.connect.ui.motion.tapFxContent
+import com.minicoy.connect.ui.motion.tapFxScene
+import com.minicoy.connect.ui.three.Thing
+import com.minicoy.connect.ui.three.ThingPicture
 import androidx.compose.material.icons.rounded.Work
 import androidx.compose.material.icons.rounded.SetMeal
 import androidx.compose.material.icons.rounded.Sell
@@ -27,7 +34,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import com.minicoy.connect.ui.components.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -54,9 +61,9 @@ fun MarketSections(onOpenBusiness: (String) -> Unit, onSeeAll: (String) -> Unit,
     val s by vm.state.collectAsStateWithLifecycle()
     Column(verticalArrangement = Arrangement.spacedBy(20.dp), modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)) {
         Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            QuickTile(Icons.Rounded.Sell, "Buy & sell", androidx.compose.ui.graphics.Color(0xFF2D6FB3), Modifier.weight(1f)) { onClassifieds("sell") }
-            QuickTile(Icons.Rounded.SetMeal, "Today's catch", androidx.compose.ui.graphics.Color(0xFF1F8A8A), Modifier.weight(1f)) { onClassifieds("catch") }
-            QuickTile(Icons.Rounded.Work, "Jobs", androidx.compose.ui.graphics.Color(0xFFD08A1E), Modifier.weight(1f)) { onClassifieds("jobs") }
+            QuickTile(Icons.Rounded.Sell, Thing.Boat, "Buy & sell", androidx.compose.ui.graphics.Color(0xFF2D6FB3), Modifier.weight(1f)) { onClassifieds("sell") }
+            QuickTile(Icons.Rounded.SetMeal, Thing.Fish, "Today's catch", androidx.compose.ui.graphics.Color(0xFF1F8A8A), Modifier.weight(1f)) { onClassifieds("catch") }
+            QuickTile(Icons.Rounded.Work, Thing.Letter, "Jobs", androidx.compose.ui.graphics.Color(0xFFD08A1E), Modifier.weight(1f)) { onClassifieds("jobs") }
         }
         MarketStrip("Offers", s.offers, { it.id }, if (s.offers.size > 3) ({ onSeeAll("offers") }) else null) { o ->
             OfferCard(o, onClick = { onOpenBusiness(o.businessId) })
@@ -73,9 +80,7 @@ fun MarketSections(onOpenBusiness: (String) -> Unit, onSeeAll: (String) -> Unit,
                 .background(MaterialTheme.colorScheme.surface).clickable(onClick = onAddBusiness).padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.AddBusiness, null, tint = MaterialTheme.colorScheme.primary)
-            }
+            ThingPicture(Thing.Shop, MaterialTheme.colorScheme.primary, Modifier.size(64.dp)) { Icon(Icons.Rounded.AddBusiness, null, tint = MaterialTheme.colorScheme.primary) }
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Text(if (s.businesses.isEmpty() && !s.loading) "Be the first business on Maliku" else "Add your business", style = MaterialTheme.typography.titleMedium)
@@ -99,11 +104,11 @@ fun MarketListScreen(kind: String, onBack: () -> Unit, onOpenBusiness: (String) 
             LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxSize()) {
                 if (s.loading) item { SkeletonCards(3) }
                 else if (kind == "offers") {
-                    if (s.offers.isEmpty()) item { EmptyState("No offers right now", "When shops post discounts, they'll show here until they end.", icon = LineIcons.Store) }
+                    if (s.offers.isEmpty()) item { EmptyState("No offers right now", "When shops post discounts, they'll show here until they end.", thing = com.minicoy.connect.ui.three.Thing.Shop, icon = LineIcons.Store) }
                     items(s.offers, key = { it.id }) { o -> OfferCard(o, onClick = { onOpenBusiness(o.businessId) }, wide = true) }
                 } else {
                     val list = if (kind == "restaurant") s.restaurants else s.shops
-                    if (list.isEmpty()) item { EmptyState("Nothing here yet", "Businesses added by islanders will show here.", icon = LineIcons.Store) }
+                    if (list.isEmpty()) item { EmptyState("Nothing here yet", "Businesses added by islanders will show here.", thing = com.minicoy.connect.ui.three.Thing.Shop, icon = LineIcons.Store) }
                     items(list, key = { it.id }) { b -> BusinessRow(b) { onOpenBusiness(b.id) } }
                 }
             }
@@ -138,14 +143,16 @@ fun BusinessRow(b: Business, badge: Int = 0, onClick: () -> Unit) {
 
 
 @Composable
-private fun QuickTile(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tone: androidx.compose.ui.graphics.Color, modifier: Modifier, onClick: () -> Unit) {
+private fun QuickTile(icon: androidx.compose.ui.graphics.vector.ImageVector, thing: Thing, label: String, tone: androidx.compose.ui.graphics.Color, modifier: Modifier, onClick: () -> Unit) {
     val c = with(com.minicoy.connect.ui.theme.LocalDarkTheme.current) { if (this) androidx.compose.ui.graphics.lerp(tone, androidx.compose.ui.graphics.Color.White, 0.35f) else tone }
+    val tap = rememberTapFx(TapFx.Bubbles)
     Column(
-        modifier.pressScale(0.95f).islandCard(elevation = 6.dp).background(MaterialTheme.colorScheme.surface).clickable(onClick = onClick).padding(vertical = 14.dp, horizontal = 8.dp),
+        modifier.pressScale(0.95f).tapFxScene(tap, c).islandCard(elevation = 6.dp).background(MaterialTheme.colorScheme.surface)
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(c.copy(alpha = 0.20f), androidx.compose.ui.graphics.Color.Transparent)))
+            .clickable { tap.fire(); onClick() }.heightIn(min = 128.dp).padding(top = 6.dp, bottom = 12.dp, start = 6.dp, end = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(c.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) { Icon(icon, null, tint = c) }
-        Spacer(Modifier.height(8.dp))
+        Box(Modifier.size(74.dp).tapFxContent(tap), contentAlignment = Alignment.Center) { ThingPicture(thing, tone, Modifier.size(74.dp)) { Icon(icon, null, tint = c, modifier = Modifier.align(Alignment.Center)) } }
         // Two lines and centred so "Today's catch" fits narrow phones and large text sizes.
         Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }

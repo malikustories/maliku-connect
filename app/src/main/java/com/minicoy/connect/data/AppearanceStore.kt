@@ -11,12 +11,12 @@ import kotlinx.coroutines.flow.asStateFlow
  * WCAG AA) and a brighter one for the Night Lagoon (dark text on it passes AA).
  */
 enum class AccentColor(val label: String, val light: Long, val dark: Long, val lightTint: Long, val darkTint: Long) {
-    Lagoon("Lagoon", 0xFF0B7F8A, 0xFF4FC3C9, 0xFFE3F3F4, 0xFF0F3A40),
-    Ocean("Ocean", 0xFF1F5FB0, 0xFF7FB2F0, 0xFFE3ECF8, 0xFF16314F),
-    Palm("Palm", 0xFF2E7D32, 0xFF81C784, 0xFFE4F2E5, 0xFF1B3A1D),
-    Coral("Coral", 0xFFC2410C, 0xFFFF9A76, 0xFFFBE9E1, 0xFF4A2014),
-    Sunset("Sunset", 0xFF9A5B00, 0xFFF2B84B, 0xFFF8EEDB, 0xFF433010),
-    Orchid("Orchid", 0xFF7B3FA8, 0xFFC9A0EC, 0xFFF1E7F8, 0xFF33204A),
+    Lagoon("Lagoon", 0xFF007A87, 0xFF5CE9E4, 0xFFD1F2F0, 0xFF0B4350),
+    Ocean("Ocean", 0xFF1B62B8, 0xFF86BBFF, 0xFFDCEAFC, 0xFF143659),
+    Palm("Palm", 0xFF22803F, 0xFF7FDC94, 0xFFDBF3E1, 0xFF143F22),
+    Coral("Coral", 0xFFC8431F, 0xFFFF9C7A, 0xFFFDE4DA, 0xFF4D2114),
+    Sunset("Sunset", 0xFFA35A00, 0xFFFFC45C, 0xFFFBEBD0, 0xFF4A3210),
+    Orchid("Orchid", 0xFF8A3FB0, 0xFFD9A8F7, 0xFFF4E4FB, 0xFF3B2050),
 }
 
 enum class Appearance(val label: String) { System("Same as phone"), Light("Light"), Dark("Dark") }

@@ -28,12 +28,12 @@ import androidx.compose.material.icons.rounded.LocalPolice
 import androidx.compose.material.icons.rounded.LocalTaxi
 import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.Sos
-import androidx.compose.material3.FilledIconButton
+import com.minicoy.connect.ui.components.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import com.minicoy.connect.ui.components.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -143,7 +143,7 @@ fun UsefulNumbersScreen(onBack: () -> Unit) {
                         Text("Loading numbers…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     numbers != null && all.isEmpty() -> item {
-                        EmptyState("No numbers yet", "Island numbers will appear here soon.")
+                        EmptyState("No numbers yet", "Island numbers will appear here soon.", thing = com.minicoy.connect.ui.three.Thing.Lighthouse)
                     }
                     else -> NumberCategories.all.forEach { (key, label) ->
                         val group = shown.filter { it.category == key }

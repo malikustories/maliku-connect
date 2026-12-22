@@ -1,5 +1,6 @@
 package com.minicoy.connect.ui.news
 
+import com.minicoy.connect.ui.theme.adaptive
 import com.minicoy.connect.ui.components.islandCard
 import com.minicoy.connect.ui.motion.pressScale
 import com.minicoy.connect.ui.motion.IconMotion
@@ -115,12 +116,8 @@ fun AnnouncementCard(item: Announcement, onClick: () -> Unit, modifier: Modifier
                 Text("${t.dayLabel()} · ${t.timeLabel()}", style = MaterialTheme.typography.labelMedium, color = cat.tone)
             }
             Spacer(Modifier.height(4.dp))
-            Text(
-                item.body,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
+            com.minicoy.connect.ui.components.DragOutText(
+                item.body, MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, lines = 3, tint = cat.tone.adaptive(),
             )
         }
     }

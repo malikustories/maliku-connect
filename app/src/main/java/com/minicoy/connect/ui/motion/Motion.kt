@@ -14,6 +14,11 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import kotlinx.coroutines.launch
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -161,35 +166,95 @@ class RevealTracker {
 @Composable
 fun rememberRevealTracker() = remember { RevealTracker() }
 
+/** Rows swing up into the list the first time they appear, one after another. */
 fun Modifier.revealOnce(tracker: RevealTracker, key: Any): Modifier = composed {
     val delayMs = remember(key) { tracker.claim(key) }
-    riseIn(delayMillis = delayMs ?: 0, enabled = delayMs != null, distance = 18f)
+    val p = remember(key) { Animatable(if (delayMs == null) 1f else 0f) }
+    val still = rememberReduceMotion()
+    LaunchedEffect(key) {
+        if (p.value >= 1f) return@LaunchedEffect
+        if (still) { p.snapTo(1f); return@LaunchedEffect }
+        delay(delayMs?.toLong() ?: 0L)
+        p.animateTo(1f, spring(dampingRatio = 0.66f, stiffness = 190f))
+    }
+    graphicsLayer {
+        val q = p.value
+        if (q != 1f) {
+            transformOrigin = TransformOrigin(0.5f, 1f); cameraDistance = 18f
+            rotationX = (1f - q) * -26f; translationY = (1f - q) * 70.dp.toPx(); alpha = (q * 1.5f).coerceIn(0f, 1f)
+        }
+    }
 }
 
-/** Gentle squash while a finger is down; springs back on release. Doesn't take the tap. */
+/**
+ * Press feedback for cards and tiles: they give under the finger and lean towards it in 3D, then
+ * spring back level. Doesn't take the tap.
+ */
 fun Modifier.pressScale(pressed: Float = 0.97f): Modifier = composed {
     var down by remember { mutableStateOf(false) }
+    val lean = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
+    val scope = rememberCoroutineScope()
+    val still = rememberReduceMotion()
     val s by animateFloatAsState(
         if (down) pressed else 1f,
-        if (down) tween(120) else spring(dampingRatio = 0.45f, stiffness = 500f),
+        if (down) tween(110) else spring(dampingRatio = 0.42f, stiffness = 460f),
         label = "press",
     )
     pointerInput(Unit) {
         awaitEachGesture {
-            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val d = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             down = true
+            if (!still) {
+                val to = Offset((d.position.x / size.width - 0.5f) * 2f, (d.position.y / size.height - 0.5f) * 2f)
+                scope.launch { lean.animateTo(to, tween(130, easing = Motion.EaseSmooth)) }
+            }
             waitForUpOrCancellation(pass = PointerEventPass.Final)
             down = false
+            scope.launch { lean.animateTo(Offset.Zero, spring(dampingRatio = 0.34f, stiffness = 280f)) }
         }
-    }.graphicsLayer { scaleX = s; scaleY = s }
+    }.graphicsLayer {
+        scaleX = s; scaleY = s
+        val l = lean.value
+        if (l != Offset.Zero) { cameraDistance = 14f; rotationY = l.x * 6.5f; rotationX = -l.y * 6.5f }
+    }
 }
 
-/** Kinetic headline: each letter rises in after the one before. */
+/**
+ * Title whose letters drop in and bounce to rest. Tap it and a wave runs through the word.
+ * Breaks between words when the line is full.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun KineticText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier, startDelay: Int = 0) {
-    Row(modifier.clearAndSetSemantics { contentDescription = text; heading() }) {
-        text.forEachIndexed { i, c ->
-            Text(c.toString(), style = style, color = color, modifier = Modifier.riseIn(startDelay + i * 28, distance = 14f))
+    val still = rememberReduceMotion()
+    val scope = rememberCoroutineScope()
+    val letters = remember(text) { List(text.length) { Animatable(if (still) 0f else 1f) } }
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    LaunchedEffect(text) {
+        if (!still) letters.forEachIndexed { i, a -> launch { delay(startDelay + i * 32L); a.animateTo(0f, spring(dampingRatio = 0.44f, stiffness = 230f)) } }
+    }
+    androidx.compose.foundation.layout.FlowRow(
+        modifier.clearAndSetSemantics { contentDescription = text; heading() }.pointerInput(text) {
+            detectTapGestures {
+                if (still) return@detectTapGestures
+                haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.ContextClick)
+                letters.forEachIndexed { i, a -> scope.launch { delay(i * 26L); a.animateTo(0f, spring(dampingRatio = 0.30f, stiffness = 320f), initialVelocity = 9f) } }
+            }
+        },
+    ) {
+        var at = 0
+        text.split(' ').forEach { word ->
+            val from = at
+            Row {
+                word.forEachIndexed { k, c ->
+                    Text(c.toString(), style = style, color = color, modifier = Modifier.graphicsLayer {
+                        val v = letters[from + k].value
+                        translationY = -v * 34.dp.toPx(); rotationZ = v * (if (k % 2 == 0) -16f else 14f); alpha = (1.4f - v * 1.4f).coerceIn(0f, 1f)
+                    })
+                }
+                if (from + word.length < text.length) Text(" ", style = style)
+            }
+            at += word.length + 1
         }
     }
 }
