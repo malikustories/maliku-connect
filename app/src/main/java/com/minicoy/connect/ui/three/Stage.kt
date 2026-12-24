@@ -51,6 +51,8 @@ class Spin(var yaw: Float = 0.4f, private val drift: Float = 0.22f, private val 
     private var hopSpeed = 0f
     private var speed = drift
     private var tipSpeed = 0f
+    /** Set going by a finger, and not yet back to its own slow drift. */
+    private var stirred = false
     private val touched = Channel<Unit>(Channel.CONFLATED)
     internal var held = false
         set(value) { field = value; if (value) touched.trySend(Unit) }
@@ -65,16 +67,23 @@ class Spin(var yaw: Float = 0.4f, private val drift: Float = 0.22f, private val 
         tipSpeed = 0f
     }
 
-    fun fling(velocityX: Float, width: Float) { speed = (velocityX / width * 4.2f).coerceIn(-14f, 14f) }
-    fun poke() { hopSpeed = 5.2f; speed += if (speed >= 0) 3.4f else -3.4f; touched.trySend(Unit) }
+    fun fling(velocityX: Float, width: Float) { speed = (velocityX / width * 4.2f).coerceIn(-14f, 14f); stirred = true }
+    fun poke() { stirred = true; hopSpeed = 5.2f; speed += if (speed >= 0) 3.4f else -3.4f; touched.trySend(Unit) }
 
+    /**
+     * Moves on by [dt] seconds. When [still], what nobody touched stands still at once, and a push
+     * runs out and comes fully to rest, so nothing has to be drawn any more.
+     */
     fun step(dt: Float, still: Boolean) {
         if (!held) {
+            if (!still) { if (abs(speed) <= drift * 1.6f) stirred = false }
+            else if (!stirred || abs(speed) < 0.02f) { speed = 0f; stirred = false }
             val want = if (still) 0f else if (speed < 0) -drift else drift
             speed += (want - speed) * minOf(1f, dt * 1.5f)
             yaw += speed * dt
             tipSpeed += ((rest - pitch) * 42f - tipSpeed * 7f) * dt
             pitch += tipSpeed * dt
+            if (abs(rest - pitch) < 0.0005f && abs(tipSpeed) < 0.005f) { pitch = rest; tipSpeed = 0f }
         }
         if (hop != 0f || hopSpeed != 0f) {
             hopSpeed -= 19f * dt; hop += hopSpeed * dt

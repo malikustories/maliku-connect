@@ -273,8 +273,9 @@ fun RiseText(
     ) { Text(it, style = style, color = color, maxLines = maxLines, overflow = TextOverflow.Ellipsis) }
 }
 
-/** A light sweep across placeholder shapes while content loads. */
+/** A light sweep across placeholder shapes while content loads. Plain shapes in Battery Saver. */
 fun Modifier.shimmer(): Modifier = composed {
+    if (LocalAmbientStill.current) return@composed this
     val t = rememberInfiniteTransition(label = "shimmer")
     val x by t.animateFloat(-1f, 2f, infiniteRepeatable(tween(1400, easing = LinearEasing)), label = "x")
     val shine = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) 0.07f else 0.6f

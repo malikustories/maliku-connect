@@ -67,6 +67,37 @@ class BatteryTest {
 
     @Test fun `scenes with slow work stay on the shared redraws`() = listOf(60, 90, 120, 144).forEach { redraws(it, 11) }
 
+    @Test fun `a 3D object nobody touched stands still at once in Battery Saver`() {
+        val fresh = Spin()
+        val start = fresh.yaw
+        repeat(30) { fresh.step(0.033f, still = true) }
+        assertEquals("opened in Battery Saver", start, fresh.yaw, 0f)
+
+        val turning = Spin()
+        repeat(30) { turning.step(0.033f, still = false) }
+        val at = turning.yaw
+        assertTrue("drifts normally", at > start)
+        turning.step(0.033f, still = true)
+        assertEquals("Battery Saver turned on while it drifts", at, turning.yaw, 0f)
+        repeat(30) { turning.step(0.033f, still = false) }
+        assertTrue("drifts again afterwards", turning.yaw > at)
+    }
+
+    @Test fun `a pushed 3D object still turns in Battery Saver and then rests completely`() {
+        val pushes = listOf<Spin.() -> Unit>({ poke() }, { drag(200f, 120f, 1000f); fling(4000f, 1000f) })
+        for (push in pushes) {
+            val spin = Spin()
+            spin.push()
+            val before = spin.yaw
+            repeat(10) { spin.step(0.033f, still = true) }
+            assertTrue("answers the finger", spin.yaw > before + 0.1f)
+            repeat(150) { spin.step(0.033f, still = true) }
+            val rest = Triple(spin.yaw, spin.pitch, spin.hop)
+            repeat(30) { spin.step(0.033f, still = true) }
+            assertEquals("at rest after five seconds", rest, Triple(spin.yaw, spin.pitch, spin.hop))
+        }
+    }
+
     @Test fun `a finger on a 3D object wakes it at once`() = runTest {
         val spin = Spin()
         var woke = -1L
