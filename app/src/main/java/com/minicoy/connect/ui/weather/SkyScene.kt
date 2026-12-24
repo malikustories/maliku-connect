@@ -12,7 +12,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -28,7 +27,8 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
-import com.minicoy.connect.ui.motion.rememberReduceMotion
+import com.minicoy.connect.ui.motion.Beat
+import com.minicoy.connect.ui.motion.LocalAmbientStill
 import kotlin.math.PI
 import kotlin.math.ceil
 import kotlin.math.cos
@@ -308,12 +308,13 @@ fun SkyScene(
 ) {
     val engine = remember { SkyEngine() }
     engine.fx = fxFor(sky)
-    val reduce = rememberReduceMotion()
+    val still = LocalAmbientStill.current
     val frame = remember { mutableLongStateOf(0L) }
-    LaunchedEffect(reduce) {
-        if (reduce) return@LaunchedEffect
+    LaunchedEffect(still) {
+        if (still) return@LaunchedEffect
+        val beat = Beat()
         var last = 0L
-        while (true) withFrameNanos { now ->
+        while (true) beat.next { now ->
             val dt = if (last == 0L) 0.016f else ((now - last) / 1e9f).coerceAtMost(0.05f)
             last = now
             engine.step(dt)

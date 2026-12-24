@@ -1,7 +1,6 @@
 package com.minicoy.connect.ui.motion
 
 import android.os.SystemClock
-import androidx.lifecycle.compose.currentStateAsState
 import android.provider.Settings
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -45,7 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -82,7 +81,7 @@ object Motion {
     val EaseOutQuart = CubicBezierEasing(0.25f, 1f, 0.5f, 1f)
 }
 
-/** True when the phone's "Remove animations" setting is on: ambient motion then stays still. */
+/** True when the phone's "Remove animations" setting is on. For motion that runs by itself, see [LocalAmbientStill]. */
 @Composable
 fun rememberReduceMotion(): Boolean {
     val context = LocalContext.current
@@ -92,23 +91,16 @@ fun rememberReduceMotion(): Boolean {
 }
 
 /**
- * Seconds since this composable appeared, ticking every frame for full scenes (sky, waves, splash).
- * Frozen at 0 when motion is reduced, and paused while the app is in the background so a scene
- * never burns battery off screen. It carries on from where it paused.
+ * Seconds since this composable appeared, for scenes that start their loop when they come on screen.
+ * It runs on the shared [IdleClock], so it stops and carries on together with everything else.
  */
 @Composable
 fun rememberSceneTime(): State<Float> {
-    val t = remember { mutableFloatStateOf(0f) }
-    val reduce = rememberReduceMotion()
-    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
-    val state by lifecycle.currentStateAsState()
-    val resumed = state.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
-    if (!reduce && resumed) LaunchedEffect(Unit) {
-        val base = t.floatValue
-        val start = androidx.compose.runtime.withFrameNanos { it }
-        while (true) androidx.compose.runtime.withFrameNanos { t.floatValue = base + (it - start) / 1_000_000_000f }
+    val clock = rememberIdleTime()
+    return remember(clock) {
+        val start = androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation { clock.value }
+        derivedStateOf { clock.value - start }
     }
-    return t
 }
 
 /** Weather-card "rise": fade up 10dp and un-blur (the blur needs Android 12+). */

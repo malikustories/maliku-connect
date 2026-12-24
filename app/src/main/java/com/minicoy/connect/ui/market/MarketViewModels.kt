@@ -463,9 +463,9 @@ class OrderViewModel(private val orderId: String, private val repo: MarketReposi
 
     init {
         load()
-        viewModelScope.launch { repo.liveOrderIds.collect { if (it == orderId) load() } }
+        viewModelScope.launch { repo.liveOrderIds.collect { if (it == null || it == orderId) load() } }
         // Fallback when the live link drops: check again every 30 s while the screen is open.
-        viewModelScope.launch { while (true) { delay(30_000); if (_state.value.order?.state?.open == true) load() } }
+        viewModelScope.launch { while (true) { delay(30_000); repo.awaitFront(); if (_state.value.order?.state?.open == true) load() } }
     }
 
     fun load() {

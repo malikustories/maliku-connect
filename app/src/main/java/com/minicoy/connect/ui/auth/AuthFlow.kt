@@ -119,8 +119,6 @@ fun AuthFlow(onRecoveryStart: () -> Unit = {}, onRecoveryFailed: () -> Unit = {}
     var last by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     LaunchedEffect(typed) { if (typed != last) { last = typed; beach.thump(26f) } }
     LaunchedEffect(auth.error) { if (auth.error != null) beach.thump(130f) }
-    val shore = com.minicoy.connect.ui.sea.LocalShore.current
-    LaunchedEffect(Unit) { shore?.tideAt(24f) }
 
     androidx.compose.runtime.CompositionLocalProvider(LocalBeach provides beach) { NavHost(
         nav, startDestination = WelcomeRoute,
@@ -178,7 +176,7 @@ private fun WelcomeScreen(vm: AuthViewModel, onCreateAccount: () -> Unit, onLogI
     }
 }
 
-/** Buttons ride in on a wave: up from below, past their place, and back. */
+/** Buttons spring in: up from below, past their place, and back. */
 private fun Modifier.surfUp(delayMillis: Int): Modifier = composed {
     val p = remember { androidx.compose.animation.core.Animatable(0f) }
     val still = com.minicoy.connect.ui.motion.rememberReduceMotion()

@@ -30,14 +30,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -72,6 +70,8 @@ sealed interface ConversationEvent {
     /** Members, roles, read receipts or group details changed: reload them. */
     data object MembersChanged : ConversationEvent
     data object InfoChanged : ConversationEvent
+    /** The app was away for a while and is live again: fetch what changed meanwhile. */
+    data object Missed : ConversationEvent
 }
 
 @Serializable
@@ -91,7 +91,7 @@ class OutgoingFile(
     val durationMs: Int? = null,
 )
 
-class ChatRepository(private val supabase: SupabaseClient) {
+class ChatRepository(private val supabase: SupabaseClient, private val front: AppFront) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val db get() = supabase.postgrest
@@ -112,7 +112,7 @@ class ChatRepository(private val supabase: SupabaseClient) {
      * changes. Realtime applies the same row-level security as the database, so this only carries
      * my chats. Shared: the chat list and the tab badge use one connection.
      */
-    val listEvents: SharedFlow<ListEvent> = channelFlow {
+    val listEvents: SharedFlow<ListEvent> = front.link<ListEvent> { again ->
         val ch = supabase.channel("chat-list-${UUID.randomUUID()}")
         val inserts = ch.postgresChangeFlow<PostgresAction.Insert>(schema = "public") { table = "messages" }
         val updates = ch.postgresChangeFlow<PostgresAction.Update>(schema = "public") { table = "messages" }
@@ -124,7 +124,7 @@ class ChatRepository(private val supabase: SupabaseClient) {
         launch { deletes.collect { send(ListEvent.Changed) } }
         launch { settings.collect { send(ListEvent.Changed) } }
         launch { groups.collect { send(ListEvent.Changed) } }
-        subscribeUntilCancelled(ch)
+        supabase.hold(ch, again) { send(ListEvent.Changed) }
     }.shareIn(scope, SharingStarted.WhileSubscribed(5_000), replay = 0)
 
     sealed interface ListEvent {
@@ -133,7 +133,7 @@ class ChatRepository(private val supabase: SupabaseClient) {
     }
 
     /** Live messages, edits, unsends, reactions and member changes for one open chat. */
-    fun conversationEvents(conversationId: String): Flow<ConversationEvent> = channelFlow {
+    fun conversationEvents(conversationId: String): Flow<ConversationEvent> = front.link { again ->
         val ch = supabase.channel("conv-$conversationId-${UUID.randomUUID()}")
         val inserts = ch.postgresChangeFlow<PostgresAction.Insert>(schema = "public") {
             table = "messages"; filter("conversation_id", FilterOperator.EQ, conversationId)
@@ -172,40 +172,30 @@ class ChatRepository(private val supabase: SupabaseClient) {
         }
         launch { members.collect { send(ConversationEvent.MembersChanged) } }
         launch { info.collect { send(ConversationEvent.InfoChanged) } }
-        subscribeUntilCancelled(ch)
+        supabase.hold(ch, again) { send(ConversationEvent.Missed) }
     }
 
     @Serializable
     private data class ReactionKey(@SerialName("message_id") val messageId: String, @SerialName("user_id") val userId: String)
 
     /** Typing indicators for one chat, over a private channel only its members can join. */
-    inner class TypingLink(conversationId: String) {
-        private val rt: RealtimeChannel = supabase.channel("chat:$conversationId") {
-            isPrivate = true
-            broadcast { receiveOwnBroadcasts = false }
-        }
-        private var joined = false
-        private val joinLock = Mutex()
+    inner class TypingLink(private val conversationId: String) {
+        /** The channel while it's open; none while the app is away. */
+        @Volatile private var rt: RealtimeChannel? = null
 
-        fun signals(): Flow<TypingSignal> = channelFlow {
-            launch { rt.broadcastFlow<TypingSignal>("typing").collect { send(it) } }
-            joinLock.withLock { if (!joined) { rt.subscribe(); joined = true } }
-            try { awaitCancellation() } finally {
-                withContext(NonCancellable) { runCatching { supabase.realtime.removeChannel(rt) } }
+        fun signals(): Flow<TypingSignal> = front.link { again ->
+            val ch = supabase.channel("chat:$conversationId") {
+                isPrivate = true
+                broadcast { receiveOwnBroadcasts = false }
             }
+            launch { ch.broadcastFlow<TypingSignal>("typing").collect { send(it) } }
+            rt = ch
+            // Nothing to catch up on: a typing signal is only good for a few seconds.
+            try { supabase.hold(ch, again) { } } finally { rt = null }
         }
 
         suspend fun send(signal: TypingSignal) {
-            if (joined) runCatching { rt.broadcast("typing", signal) }
-        }
-    }
-
-    private suspend fun subscribeUntilCancelled(ch: RealtimeChannel) {
-        try {
-            ch.subscribe()
-            awaitCancellation()
-        } finally {
-            withContext(NonCancellable) { runCatching { supabase.realtime.removeChannel(ch) } }
+            rt?.takeIf { it.status.value == RealtimeChannel.Status.SUBSCRIBED }?.let { ch -> runCatching { ch.broadcast("typing", signal) } }
         }
     }
 

@@ -272,7 +272,7 @@ fun PhotoCropper(source: Uri, purpose: CropFor, onDone: (Uri) -> Unit, onCancel:
         Spacer(Modifier.height(10.dp))
         Text("Drag to move, pinch to zoom", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         val s = state
-        // Zoom and turn on their own raft, clear of the waves.
+        // Zoom and turn on their own raft.
         Row(
             Modifier.padding(horizontal = 16.dp, vertical = 10.dp).fillMaxWidth().islandCard(RoundedCornerShape(24.dp), 10.dp).background(MaterialTheme.colorScheme.surface).padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp),

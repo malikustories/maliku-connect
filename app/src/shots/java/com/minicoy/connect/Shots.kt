@@ -60,7 +60,6 @@ import com.minicoy.connect.ui.motion.TapFx
 import com.minicoy.connect.ui.motion.WaveHeader
 import com.minicoy.connect.ui.sea.Beach
 import com.minicoy.connect.ui.sea.BeachHero
-import com.minicoy.connect.ui.sea.ProvideShore
 import com.minicoy.connect.ui.sea.islandPage
 import com.minicoy.connect.ui.splash.SplashIntro
 import com.minicoy.connect.ui.theme.MinicoyTheme
@@ -99,7 +98,7 @@ class Shots {
     private fun show(dark: Boolean, village: String? = null, content: @Composable () -> Unit) {
         rule.mainClock.autoAdvance = false
         rule.setContent {
-            MinicoyTheme(dark, village = VillageThemes.of(village)) { ProvideIdleClock { ProvideShore { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { content() } } } }
+            MinicoyTheme(dark, village = VillageThemes.of(village)) { ProvideIdleClock { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { content() } } }
         }
     }
 

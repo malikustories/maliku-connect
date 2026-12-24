@@ -29,13 +29,16 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalHapticFeedback
-import com.minicoy.connect.ui.motion.rememberReduceMotion
+import com.minicoy.connect.ui.motion.Beat
+import com.minicoy.connect.ui.motion.LocalAmbientStill
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * How a 3D view turns. It drifts by itself; a finger spins it with real momentum, tips it a little,
@@ -48,7 +51,12 @@ class Spin(var yaw: Float = 0.4f, private val drift: Float = 0.22f, private val 
     private var hopSpeed = 0f
     private var speed = drift
     private var tipSpeed = 0f
+    private val touched = Channel<Unit>(Channel.CONFLATED)
     internal var held = false
+        set(value) { field = value; if (value) touched.trySend(Unit) }
+
+    /** Sleeps for [millis], or until a finger comes. */
+    internal suspend fun nap(millis: Long) { withTimeoutOrNull(millis) { touched.receive() } }
 
     fun drag(dx: Float, dy: Float, width: Float) {
         val turn = dx / width * 4.2f
@@ -58,7 +66,7 @@ class Spin(var yaw: Float = 0.4f, private val drift: Float = 0.22f, private val 
     }
 
     fun fling(velocityX: Float, width: Float) { speed = (velocityX / width * 4.2f).coerceIn(-14f, 14f) }
-    fun poke() { hopSpeed = 5.2f; speed += if (speed >= 0) 3.4f else -3.4f }
+    fun poke() { hopSpeed = 5.2f; speed += if (speed >= 0) 3.4f else -3.4f; touched.trySend(Unit) }
 
     fun step(dt: Float, still: Boolean) {
         if (!held) {
@@ -116,7 +124,7 @@ internal suspend fun AwaitPointerEventScope.spinOnce(spin: Spin, down: PointerIn
 /** The raw 3D surface. [frame] is asked for the scene each time it draws, with the running time. */
 @Composable
 private fun Stage(spin: Spin, modifier: Modifier, frame: (time: Float) -> Frame3D, fallback: @Composable () -> Unit) {
-    val reduce by rememberUpdatedState(rememberReduceMotion())
+    val still by rememberUpdatedState(LocalAmbientStill.current)
     val scene by rememberUpdatedState(frame)
     var failed by remember { mutableStateOf(false) }
     var shown by remember { mutableStateOf(false) }
@@ -136,19 +144,35 @@ private fun Stage(spin: Spin, modifier: Modifier, frame: (time: Float) -> Frame3
             val win = withContext(GlStage.dispatcher) { GlStage.open(surface) }
             if (win == null) { failed = true; return@onSurface }
             try {
-                var last = withFrameNanos { it }
+                val beat = Beat()
+                var last = 0L
                 var time = 0f
+                var drawn: Frame3D? = null
+                var drawnW = 0; var drawnH = 0
                 while (true) {
+                    // Full rate under a finger. While it only drifts it keeps to the shared beat.
+                    if (!spin.busy) beat.rest(spin::nap)
                     val now = withFrameNanos { it }
-                    val gone = now - last
-                    // Half rate while it only drifts, full rate under a finger.
-                    if (!spin.busy && gone < 30_000_000L) continue
+                    val onBeat = beat.due(now)
+                    val drifts = !spin.busy
+                    if (drifts && !onBeat) continue
+                    val dt = if (last == 0L) 0f else ((now - last) / 1_000_000_000f).coerceIn(0f, 0.05f)
                     last = now
-                    val dt = (gone / 1_000_000_000f).coerceIn(0f, 0.05f)
-                    if (!reduce) time += dt
-                    spin.step(dt, reduce)
+                    if (!still) time += dt
+                    spin.step(dt, still)
                     val f = scene(time)
-                    if (withContext(GlStage.dispatcher) { win.draw(f, w, h) }) shown = true
+                    // Standing still, the picture on screen is already right.
+                    if (f == drawn && w == drawnW && h == drawnH) { if (still) spin.nap(250); continue }
+                    val toW = w; val toH = h
+                    val done = if (drifts) {
+                        // A 3D picture is on screen one redraw after it's handed over. Drawn now and held
+                        // back until just before the next beat, it doesn't need a redraw of its own.
+                        withContext(GlStage.dispatcher) { win.paint(f, toW, toH) } && run {
+                            beat.restBeforeShowing(now, spin::nap)
+                            withContext(GlStage.dispatcher) { win.show() }
+                        }
+                    } else withContext(GlStage.dispatcher) { win.paint(f, toW, toH) && win.show() }
+                    if (done) { shown = true; drawn = f; drawnW = toW; drawnH = toH }
                 }
             } finally {
                 withContext(NonCancellable + GlStage.dispatcher) { win.close() }
@@ -158,8 +182,8 @@ private fun Stage(spin: Spin, modifier: Modifier, frame: (time: Float) -> Frame3
 }
 
 /**
- * Minicoy in 3D, standing in clear air so any sky or sea can lie behind it. Pixel waves ring its
- * beach like the rest of the app's sea. [day] 1 is noon, 0 is night with the lamp turning.
+ * Minicoy in 3D, standing in clear air so any sky or water can lie behind it, with calm shallows
+ * around its beach. [day] 1 is noon, 0 is night with the lamp turning.
  */
 @Composable
 fun IslandStage(spin: Spin, day: Float, modifier: Modifier = Modifier, boatColor: Int = 0xEE6A4D, distance: Float = 88f, lookY: Float = 4f, clouds: Boolean = true) {

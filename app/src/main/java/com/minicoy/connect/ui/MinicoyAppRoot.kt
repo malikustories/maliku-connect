@@ -1,8 +1,6 @@
 package com.minicoy.connect.ui
 
 import androidx.compose.animation.core.spring
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import com.minicoy.connect.ui.sea.touchesShore
 import com.minicoy.connect.ui.sea.islandPage
 import androidx.compose.foundation.layout.widthIn
 import com.minicoy.connect.ui.theme.Spacing
@@ -325,9 +323,7 @@ private fun MainTabs(
         appVm.notificationOpened()
     }
     // Behind every tab: the village colours mixed softly into the page, with the emblem drifting.
-    val shore = com.minicoy.connect.ui.sea.LocalShore.current
-    androidx.compose.runtime.LaunchedEffect(showBar) { shore?.tideAt(if (showBar) 126f else 46f) }
-    Box(Modifier.fillMaxSize().touchesShore()) {
+    Box(Modifier.fillMaxSize()) {
     Box(Modifier.fillMaxSize().islandPage())
     com.minicoy.connect.ui.theme.LocalVillageTheme.current?.let { vt -> com.minicoy.connect.ui.theme.VillagePageBackground(vt) }
     Scaffold(
@@ -359,13 +355,13 @@ private fun MainTabs(
         },
     ) { padding ->
       // Content keeps a readable width on tablets and in landscape, centred in the window.
-      Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).then(if (shore != null) Modifier.nestedScroll(shore.scrollLink) else Modifier), contentAlignment = Alignment.TopCenter) {
+      Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding), contentAlignment = Alignment.TopCenter) {
         NavHost(
             nav,
             startDestination = FeedRoute,
             modifier = Modifier.widthIn(max = Spacing.readableWidth).fillMaxSize(),
-            // Tabs glide sideways towards the one you picked. Making something is dragged up from the
-            // sea like a sheet; everything else slides over the page, which sinks back a little.
+            // Tabs glide sideways towards the one you picked. Making something is dragged up from
+            // below like a sheet; everything else slides over the page, which sinks back a little.
             enterTransition = {
                 when {
                     targetState.destination.hasRoute(WeatherRoute::class) -> scaleIn(spring(0.72f, 260f), initialScale = 0.82f) + fadeIn(tween(260))

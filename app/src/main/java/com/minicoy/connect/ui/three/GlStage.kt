@@ -18,10 +18,10 @@ import kotlin.math.sqrt
 import kotlinx.coroutines.asCoroutineDispatcher
 
 /** One thing to draw in a scene: a mesh, where it stands, and which way it is turned. */
-internal class Node(val key: String, val x: Float = 0f, val y: Float = 0f, val z: Float = 0f, val turn: Float = 0f, val scale: Float = 1f, val tilt: Float = 0f)
+internal data class Node(val key: String, val x: Float = 0f, val y: Float = 0f, val z: Float = 0f, val turn: Float = 0f, val scale: Float = 1f, val tilt: Float = 0f)
 
 /** Everything one frame needs. [yaw] turns the whole scene; [day] runs from 0 (night) to 1. */
-internal class Frame3D(
+internal data class Frame3D(
     val nodes: List<Node>, val yaw: Float, val pitch: Float, val distance: Float, val lookY: Float, val lens: Float,
     val day: Float, val time: Float, val island: Boolean, val beam: Boolean, val sway: Float = 1f,
 )
@@ -107,11 +107,15 @@ internal object GlStage {
 
     /** One 3D view on screen. All calls on [dispatcher]. */
     class Window(private val surface: EGLSurface) {
-        fun draw(f: Frame3D, w: Int, h: Int): Boolean {
+        /** Draws the picture out of sight. It appears with [show]. */
+        fun paint(f: Frame3D, w: Int, h: Int): Boolean {
             if (w <= 0 || h <= 0 || !EGL14.eglMakeCurrent(display, surface, surface, context)) return false
             render(f, w, h)
-            return EGL14.eglSwapBuffers(display, surface)
+            GLES20.glFlush()
+            return true
         }
+
+        fun show(): Boolean = EGL14.eglMakeCurrent(display, surface, surface, context) && EGL14.eglSwapBuffers(display, surface)
 
         fun close() {
             EGL14.eglMakeCurrent(display, idle, idle, context)
@@ -217,7 +221,6 @@ internal object GlStage {
         Matrix.multiplyMM(mvp, 0, pv, 0, model, 0)
         GLES20.glUniformMatrix4fv(u(water, "uMvp"), 1, false, mvp, 0)
         GLES20.glUniform1f(u(water, "uDay"), f.day)
-        GLES20.glUniform1f(u(water, "uTime"), f.time)
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, shoreMap)
         GLES20.glUniform1i(u(water, "uShore"), 0)
@@ -286,7 +289,7 @@ internal object GlStage {
         GLES20.glGenTextures(1, id, 0)
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, id[0])
         GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, n, n, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, bytes)
-        for (p in listOf(GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_TEXTURE_MAG_FILTER)) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, p, GLES20.GL_NEAREST)
+        for (p in listOf(GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_TEXTURE_MAG_FILTER)) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, p, GLES20.GL_LINEAR)
         for (p in listOf(GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_TEXTURE_WRAP_T)) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, p, GLES20.GL_CLAMP_TO_EDGE)
         return id[0]
     }
@@ -377,23 +380,16 @@ void main() {
 uniform mat4 uMvp; attribute vec2 aPos; varying vec2 vAt;
 void main() { vAt = aPos / 48.0 + 0.5; gl_Position = uMvp * vec4(aPos.x, 0.0, aPos.y, 1.0); }"""
 
-    // The sea around the island: the same pixel waves as the beach, square by square, fading into it.
+    // Calm shallows around the island, clearest by the beach and fading out over the reef.
     private const val WATER_FRAGMENT = PRECISION + """
-uniform sampler2D uShore; uniform float uTime; uniform float uDay; varying vec2 vAt;
-float noise(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+uniform sampler2D uShore; uniform float uDay; varying vec2 vAt;
 void main() {
-  vec2 cell = floor(vAt * 96.0);
-  float d = texture2D(uShore, (cell + 0.5) / 96.0).r * 12.0;
-  float grain = noise(cell);
-  float edge = d + (grain - 0.5) * 1.6;
-  float a = edge < 3.4 ? 0.95 : edge < 5.2 ? 0.62 : edge < 7.0 ? 0.30 : edge < 8.4 ? 0.10 : 0.0;
-  vec3 day = edge < 1.4 ? vec3(0.72, 0.95, 0.90) : edge < 3.4 ? vec3(0.47, 0.88, 0.85) : vec3(0.30, 0.78, 0.81);
-  vec3 dark = edge < 1.4 ? vec3(0.08, 0.42, 0.55) : edge < 3.4 ? vec3(0.05, 0.31, 0.44) : vec3(0.04, 0.24, 0.37);
-  vec3 c = mix(dark, day, uDay);
-  float roll = fract(d / 5.4 + uTime * 0.17 + 0.05 * sin(cell.x * 0.35 + cell.y * 0.27));
-  bool foam = (d < 5.0 && roll > 0.87 && noise(cell + floor(uTime * 1.6)) > 0.26) || (d < 0.55 && sin(uTime * 1.2 + cell.x * 0.3 + cell.y * 0.22) > -0.2);
-  if (foam) { c = mix(vec3(0.61, 0.98, 1.0), vec3(1.0), uDay); a = max(a, 0.95 - d * 0.10); }
-  gl_FragColor = vec4(c * a, a);
+  float d = texture2D(uShore, vAt).r * 12.0;
+  float a = 0.92 * (1.0 - smoothstep(2.0, 8.4, d));
+  float deep = smoothstep(0.3, 5.0, d);
+  vec3 day = mix(vec3(0.72, 0.95, 0.90), vec3(0.36, 0.82, 0.83), deep);
+  vec3 dark = mix(vec3(0.08, 0.42, 0.55), vec3(0.04, 0.26, 0.39), deep);
+  gl_FragColor = vec4(mix(dark, day, uDay) * a, a);
 }"""
 
     private const val BEAM_VERTEX = """

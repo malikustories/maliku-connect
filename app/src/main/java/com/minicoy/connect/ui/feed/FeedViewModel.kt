@@ -56,11 +56,23 @@ class FeedViewModel(private val repo: FeedRepository, private val cache: Offline
         // Live counts: someone liked or commented on a post that's on screen.
         viewModelScope.launch {
             repo.livePostIds.collect { id ->
-                if (_state.value.posts.any { it.id == id }) {
+                if (id == null) refreshCounts()
+                else if (_state.value.posts.any { it.id == id }) {
                     try { repo.getPost(id)?.let { replace(it) } } catch (_: Exception) { }
                 }
             }
         }
+    }
+
+    /** Back after a while away: update the posts already on screen without moving the list. */
+    private suspend fun refreshCounts() {
+        val s = _state.value
+        if (s.posts.isEmpty()) return
+        val fresh = try { repo.loadPage(s.village, before = null).associateBy { it.id } } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            return
+        }
+        _state.update { st -> st.copy(posts = st.posts.map { fresh[it.id] ?: it }) }
     }
 
     fun toggleSave(post: FeedPost) {

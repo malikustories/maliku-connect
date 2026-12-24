@@ -116,7 +116,7 @@ class PostDetailViewModel(private val postId: String, private val repo: FeedRepo
         }
         // Someone else liked or commented: refresh counts and comments quietly.
         viewModelScope.launch {
-            repo.livePostIds.collect { id -> if (id == postId && !_state.value.sending) refreshQuietly() }
+            repo.livePostIds.collect { id -> if ((id == null || id == postId) && !_state.value.sending) refreshQuietly() }
         }
     }
 

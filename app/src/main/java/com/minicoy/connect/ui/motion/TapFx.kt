@@ -35,7 +35,6 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
-import kotlin.math.floor
 import kotlin.math.sin
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -54,7 +53,7 @@ enum class TapFx(internal val millis: Int) {
     Sunrise(640),
     /** Turns over once, like a card. */
     Flip(560),
-    /** A wave fills it from below and drains away. */
+    /** Colour fills it from below and drains away. */
     Tide(900),
     /** Rings spread from the fingertip. */
     Ripple(700),
@@ -152,23 +151,11 @@ fun Modifier.tapFxScene(s: TapFxState, color: Color): Modifier = this.drawWithCo
     if (s.running) scene(s.fx, s.p.value, color, if (s.at == Offset.Unspecified) center else s.at)
 }
 
-/** A wave rising inside the button and draining away; only for [TapFx.Tide]. Goes between background and label. */
+/** Colour rising inside the button and draining away; only for [TapFx.Tide]. Goes between background and label. */
 fun Modifier.tapFxTide(s: TapFxState, color: Color): Modifier = this.drawWithContent {
     if (s.running && s.fx == TapFx.Tide) {
-        val p = s.p.value
-        val fill = sin(p * PI.toFloat())
-        // The sea is the app's one pixel-art thing, so this wave steps in squares too.
-        val px = 3.dp.toPx()
-        var x = 0f
-        while (x < size.width) {
-            val crest = sin(x / size.width * 7f + p * 14f) * 3f + sin(x / size.width * 17f - p * 9f) * 1.4f
-            val top = size.height - floor((size.height / px + 6f) * fill + crest) * px
-            if (top < size.height) {
-                drawRect(color.copy(alpha = 0.40f), Offset(x, top), Size(px + 0.5f, size.height - top))
-                drawRect(Color.White.copy(alpha = 0.85f), Offset(x, top), Size(px + 0.5f, px))
-            }
-            x += px
-        }
+        val top = size.height * (1f - sin(s.p.value * PI.toFloat()))
+        drawRect(color.copy(alpha = 0.40f), Offset(0f, top), Size(size.width, size.height - top))
     }
     drawContent()
 }

@@ -32,12 +32,19 @@ class ToyWorld(var w: Float, var h: Float) {
     var floor: (Float) -> Float = { h }
     /** Called with the column and speed when something lands hard. */
     var onThud: (Float, Float) -> Unit = { _, _ -> }
+    private var quiet = 0f
+
+    /** A toy is held or on the move, so it needs the screen's full rate to look smooth. */
+    val lively: Boolean get() = toys.any { it.held || it.vx * it.vx + it.vy * it.vy > 3600f }
+    /** Everything has come to rest. */
+    val calm: Boolean get() = quiet > 0.4f
 
     fun grab(x: Float, y: Float): Toy? {
         val t = toys.minByOrNull { val dx = it.x - x; val dy = it.y - y; dx * dx + dy * dy } ?: return null
         val dx = t.x - x; val dy = t.y - y
         if (dx * dx + dy * dy > (t.r + 16f) * (t.r + 16f)) return null
         t.held = true; t.goalX = x; t.goalY = y
+        quiet = 0f
         return t
     }
 
@@ -50,16 +57,17 @@ class ToyWorld(var w: Float, var h: Float) {
     }
 
     /** Makes everything near a point hop, as if the sand was thumped. */
-    fun kick(x: Float, y: Float, power: Float) = toys.forEach {
+    fun kick(x: Float, y: Float, power: Float) { quiet = 0f; toys.forEach {
         val dx = it.x - x; val dy = it.y - y
         val d = max(12f, sqrt(dx * dx + dy * dy))
         val k = power * 6f / (1f + d * 0.012f)
         it.vx += dx / d * k * 0.7f; it.vy -= k; it.spin += dx / d * k * 0.02f
-    }
+    } }
 
     fun step(dtRaw: Float) {
         val dt = dtRaw.coerceIn(0f, 0.05f) / 4f
         repeat(4) { solve(dt) }
+        quiet = if (toys.any { it.held || it.vx * it.vx + it.vy * it.vy > 144f }) 0f else quiet + dt * 4f
     }
 
     private fun solve(dt: Float) {

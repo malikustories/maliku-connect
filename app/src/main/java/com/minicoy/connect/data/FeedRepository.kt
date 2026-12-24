@@ -19,17 +19,13 @@ import io.github.jan.supabase.storage.storage
 import io.ktor.http.ContentType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
@@ -46,7 +42,7 @@ sealed interface FeedChange {
     data class AuthorBlocked(val userId: String) : FeedChange
 }
 
-class FeedRepository(private val supabase: SupabaseClient) {
+class FeedRepository(private val supabase: SupabaseClient, private val front: AppFront) {
 
     private val db get() = supabase.postgrest
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -170,8 +166,9 @@ class FeedRepository(private val supabase: SupabaseClient) {
     /**
      * Post ids whose likes or comments just changed on the server (anyone's), so open screens
      * can refresh their counts. Shared: one realtime connection however many screens listen.
+     * Null means the app was away and some changes were missed.
      */
-    val livePostIds: SharedFlow<String> = channelFlow {
+    val livePostIds: SharedFlow<String?> = front.link<String?> { again ->
         val ch = supabase.channel("feed-live-${UUID.randomUUID()}")
         val likes = ch.postgresChangeFlow<PostgresAction>(schema = "public") { table = "post_likes" }
         val comments = ch.postgresChangeFlow<PostgresAction.Insert>(schema = "public") { table = "comments" }
@@ -187,12 +184,7 @@ class FeedRepository(private val supabase: SupabaseClient) {
             }
         }
         launch { comments.collect { a -> a.record["post_id"]?.jsonPrimitive?.content?.let { send(it) } } }
-        try {
-            ch.subscribe()
-            awaitCancellation()
-        } finally {
-            withContext(NonCancellable) { runCatching { supabase.realtime.removeChannel(ch) } }
-        }
+        supabase.hold(ch, again) { send(null) }
     }.shareIn(scope, SharingStarted.WhileSubscribed(5_000), replay = 0)
 
     // ------------------------------------------------------------------ safety

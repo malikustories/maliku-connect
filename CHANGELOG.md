@@ -1,5 +1,14 @@
 # Changelog
 
+## Minicoy Connect 1.1.1 (versionCode 21): calmer and easier on the battery
+
+- **The sea waves are gone.** Pages, header cards, the login page and the opening are cleaner now.
+- **Background animations use less power.** The sky, the village emblems and the 3D objects now move
+  together at a calmer pace. Dragging, throwing and spinning things is as smooth as before.
+- **Battery Saver is respected.** When it's on, everything that moves by itself stands still.
+- **Nothing kept open in the background.** The app closes its live connection shortly after you leave it, and
+  catches up on messages, orders and likes when you come back. Message notifications work as before.
+
 ## Minicoy Connect 1.1.0 (versionCode 20): the island redesign
 
 - **A beach under every screen:** pixel waves wash in at the bottom, ripple where you touch and rise as you

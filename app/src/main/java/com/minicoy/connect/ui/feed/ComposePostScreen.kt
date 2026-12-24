@@ -204,7 +204,7 @@ fun ComposePostScreen(me: Profile, onClose: () -> Unit) {
 
         // Bottom tools in the thumb zone
         Row(
-            // On its own raft, so the tools stay clear of the waves.
+            // The tools sit on their own raft.
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)
                 .islandCard(RoundedCornerShape(22.dp), 10.dp).background(MaterialTheme.colorScheme.surface).padding(start = 4.dp, end = 18.dp),
             verticalAlignment = Alignment.CenterVertically,

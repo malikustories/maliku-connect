@@ -40,11 +40,16 @@ class VoicePlayerTest {
 
     @Test fun `plays while the bubble watches its progress`() {
         val p = VoicePlayer()
+        val from = android.os.SystemClock.uptimeMillis()
         p.toggle("a", url)
         p.frames(1500, "a")
+        // Measured on the test's own clock: it runs faster once a test with screens has gone before.
+        val played = android.os.SystemClock.uptimeMillis() - from - 300
+        println("voice test: ${played} ms played, progress ${p.progress}")
         assertEquals("a", p.playingPath)
         assertTrue("should be playing", p.isPlaying("a"))
-        assertTrue("progress moves: ${p.progress}", p.progress in 0.15f..0.5f)
+        assertTrue("part way through: $played ms", played in 1000..3500)
+        assertEquals("progress follows the note", played / 4000f, p.progress, 0.02f)
         p.frames(4000, "a")
         assertNull("ends by itself", p.playingPath)
     }

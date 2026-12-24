@@ -252,7 +252,7 @@ fun VillageEmblem(
     badge: Boolean = true,
     tint: Color? = null,
 ) {
-    if (animate && theme.symbol.animated) {
+    if (animate && theme.symbol.animated && !com.minicoy.connect.ui.motion.LocalAmbientStill.current) {
         val time = rememberSceneTime()
         Canvas(modifier.size(size)) { drawVillageEmblem(theme, badge, tint, time.value + phase) }
     } else {
@@ -292,8 +292,8 @@ fun VillageBackdrop(theme: VillageTheme, modifier: Modifier = Modifier, emblemSi
 
 /**
  * The village's share of the beach, laid over the sand of every tab: a wash of its two colours from
- * the top corner, and its emblem drawn large in the sand above the tide. Very low contrast, so
- * reading is never affected.
+ * the top corner, and its emblem drawn large in the sand. Very low contrast, so reading
+ * is never affected.
  */
 @Composable
 fun VillagePageBackground(theme: VillageTheme) {

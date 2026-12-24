@@ -58,7 +58,6 @@ import androidx.compose.ui.unit.dp
 import com.minicoy.connect.ui.motion.ToyKind
 import com.minicoy.connect.ui.motion.drawToy
 import com.minicoy.connect.ui.motion.rememberReduceMotion
-import com.minicoy.connect.ui.sea.LocalShore
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -98,12 +97,10 @@ fun DragOut(
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     val still = rememberReduceMotion()
-    val shore = LocalShore.current
     val full = remember { mutableFloatStateOf(1f) }
     fun settle(to: Boolean, speed: Float = 0f) {
         if (to != state.open) haptics.performHapticFeedback(if (to) HapticFeedbackType.GestureThresholdActivate else HapticFeedbackType.GestureEnd)
         state.open = to
-        shore?.wave(if (to) 34f else -24f)
         scope.launch {
             if (still) state.pull.snapTo(if (to) 1f else 0f)
             else state.pull.animateTo(if (to) 1f else 0f, spring(dampingRatio = 0.62f, stiffness = 260f), initialVelocity = speed / full.floatValue)
@@ -203,9 +200,7 @@ fun ModalBottomSheet(
 ) {
     val swing = remember { Animatable(0f) }
     val still = rememberReduceMotion()
-    val shore = LocalShore.current
     LaunchedEffect(Unit) {
-        shore?.wave(60f)
         if (still) swing.snapTo(1f) else { delay(60); swing.animateTo(1f, spring(dampingRatio = 0.58f, stiffness = 170f)) }
     }
     androidx.compose.material3.ModalBottomSheet(
@@ -310,16 +305,15 @@ fun AlertDialog(
 
 // ---------------------------------------------------------------------- pull to refresh
 
-/** Pull to refresh with a lifebuoy: it rolls down as you pull and spins in the surf while loading. */
+/** Pull to refresh with a lifebuoy: it rolls down as you pull and spins while loading. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PullToRefreshBox(isRefreshing: Boolean, onRefresh: () -> Unit, modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
     val state = rememberPullToRefreshState()
-    val shore = LocalShore.current
     val haptics = LocalHapticFeedback.current
     androidx.compose.material3.pulltorefresh.PullToRefreshBox(
         isRefreshing = isRefreshing,
-        onRefresh = { haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate); shore?.wave(110f); onRefresh() },
+        onRefresh = { haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate); onRefresh() },
         modifier = modifier, state = state,
         indicator = { Box(Modifier.align(Alignment.TopCenter)) { Lifebuoy(state, isRefreshing) } },
         content = content,

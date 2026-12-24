@@ -52,9 +52,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -63,7 +60,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.minicoy.connect.ui.sea.LocalShore
 import com.minicoy.connect.ui.theme.Coral
 import com.minicoy.connect.ui.theme.LocalDarkTheme
 import kotlin.math.PI
@@ -84,18 +80,17 @@ data class NavTab(val label: String, val icon: ImageVector, val badge: Int = 0, 
 private val BarHeight = 64.dp
 private val Overhang = 22.dp
 private val BuoyRadius = 27.dp
+private val EdgeFade = 18.dp
 
 /**
  * The tab bar as a raft with one buoy. The buoy marks the open tab: it leaps to the next one, lands
- * with a splash in the sea behind, and the raft dips under its weight. It can also be dragged
- * straight along the bar. Tapping the open tab makes it hop on the spot.
+ * and the raft dips under its weight. It can also be dragged straight along the bar. Tapping the
+ * open tab makes it hop on the spot.
  */
 @Composable
 fun BuoyNavBar(tabs: List<NavTab>, selected: Int, replayKey: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
-    val shore = LocalShore.current
-    val density = LocalDensity.current
     val still = rememberReduceMotion()
     val scheme = MaterialTheme.colorScheme
     val dark = LocalDarkTheme.current
@@ -107,28 +102,28 @@ fun BuoyNavBar(tabs: List<NavTab>, selected: Int, replayKey: Int, onSelect: (Int
     val leap = remember { Animatable(1f) }
     val dip = remember { Animatable(0f) }
     var dragging by remember { mutableStateOf(false) }
-    val origin = remember { floatArrayOf(0f, 0f, 0f) }
-
-    fun splash(power: Float) {
-        val x = origin[0] + origin[2] * (place.targetValue + 0.5f) / tabs.size
-        shore?.touch(x, origin[1] - with(density) { 26.dp.toPx() }, power)
-    }
 
     LaunchedEffect(selected) {
         if (place.value == selected.toFloat()) return@LaunchedEffect
         if (still) { place.snapTo(selected.toFloat()); return@LaunchedEffect }
-        launch { leap.snapTo(0f); leap.animateTo(1f, tween(430, easing = LinearEasing)); haptics.performHapticFeedback(HapticFeedbackType.SegmentTick); splash(2.2f); dip.animateTo(0f, spring(0.28f, 260f), initialVelocity = 11f) }
+        launch { leap.snapTo(0f); leap.animateTo(1f, tween(430, easing = LinearEasing)); haptics.performHapticFeedback(HapticFeedbackType.SegmentTick); dip.animateTo(0f, spring(0.28f, 260f), initialVelocity = 11f) }
         launch { place.animateTo(selected.toFloat(), spring(dampingRatio = 0.72f, stiffness = 210f)) }
     }
     LaunchedEffect(replayKey) {
         if (replayKey == 0 || still) return@LaunchedEffect
-        leap.snapTo(0f); leap.animateTo(1f, tween(380, easing = LinearEasing)); splash(1.6f); dip.animateTo(0f, spring(0.28f, 260f), initialVelocity = 9f)
+        leap.snapTo(0f); leap.animateTo(1f, tween(380, easing = LinearEasing)); dip.animateTo(0f, spring(0.28f, 260f), initialVelocity = 9f)
     }
 
-    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+    // The page fades out just above the bar, so posts and cards don't end in a hard line.
+    val page = scheme.background
+    val fade = modifier.fillMaxWidth().drawBehind {
+        val rise = EdgeFade.toPx()
+        drawRect(Brush.verticalGradient(listOf(page.copy(alpha = 0f), page), -rise, 0f), Offset(0f, -rise), Size(size.width, rise))
+        drawRect(page)
+    }
+    Box(fade, contentAlignment = Alignment.BottomCenter) {
         BoxWithConstraints(
             Modifier.widthIn(max = 560.dp).fillMaxWidth().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, bottom = 12.dp).height(BarHeight + Overhang)
-                .onGloballyPositioned { val p = it.positionInWindow(); origin[0] = p.x; origin[1] = p.y + it.size.height; origin[2] = it.size.width.toFloat() }
                 .pointerInput(tabs.size) {
                     detectHorizontalDragGestures(
                         onDragStart = { dragging = true; haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) },

@@ -10,6 +10,7 @@ class MinicoyApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        registerActivityLifecycleCallbacks(container.front)
         if (container.isBackendConfigured) container.push.init()
     }
 }

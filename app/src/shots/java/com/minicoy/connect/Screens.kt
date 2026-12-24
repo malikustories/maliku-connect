@@ -31,7 +31,6 @@ import com.minicoy.connect.ui.motion.BuoyNavBar
 import com.minicoy.connect.ui.motion.LineIcons
 import com.minicoy.connect.ui.motion.NavTab
 import com.minicoy.connect.ui.motion.ProvideIdleClock
-import com.minicoy.connect.ui.sea.ProvideShore
 import com.minicoy.connect.ui.sea.islandPage
 import com.minicoy.connect.ui.theme.MinicoyTheme
 import com.minicoy.connect.ui.theme.VillagePageBackground
@@ -86,9 +85,7 @@ class Screens {
         rule.setContent {
             val here = androidx.compose.ui.platform.LocalContext.current
             val wrapped = androidx.compose.runtime.remember { object : android.content.ContextWrapper(here) { override fun getApplicationContext(): android.content.Context = app } }
-            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalContext provides wrapped) { MinicoyTheme(dark, village = VillageThemes.of(village)) { ProvideIdleClock { ProvideShore { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                val shore = com.minicoy.connect.ui.sea.LocalShore.current
-                androidx.compose.runtime.LaunchedEffect(Unit) { shore?.tideAt(if (tab != null) 126f else 46f) }
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalContext provides wrapped) { MinicoyTheme(dark, village = VillageThemes.of(village)) { ProvideIdleClock { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                 Box(Modifier.fillMaxSize().islandPage()) {
                     if (tab != null) VillageThemes.of(village)?.let { VillagePageBackground(it) }
                     Box(Modifier.fillMaxSize().padding(bottom = if (tab != null) 98.dp else 0.dp)) { content() }
@@ -96,7 +93,7 @@ class Screens {
                         BuoyNavBar(listOf(NavTab("Home", LineIcons.Home), NavTab("Island", LineIcons.News), NavTab("Market", LineIcons.Store), NavTab("Chats", LineIcons.Chat, 3), NavTab("Profile", LineIcons.User)), tab, 0, {})
                     }
                 }
-            } } } } }
+            } } } }
         }
     }
 

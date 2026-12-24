@@ -33,6 +33,27 @@ data class UiMessage(val msg: ChatMessage, val pending: Boolean = false) {
     val instant: Instant = parseTimestamp(msg.createdAt)?.toInstant() ?: Instant.now()
 }
 
+private fun merge(a: List<UiMessage>, b: List<UiMessage>): List<UiMessage> =
+    (a + b).distinctBy { it.msg.id }.sortedWith(compareBy<UiMessage> { it.pending }.thenBy { it.instant }.thenBy { it.msg.id })
+
+/**
+ * A chat after a while away. [page] is the newest page now, [had] the messages there were before it
+ * was fetched: only those can have been unsent meanwhile, anything else arrived during the fetch.
+ * Pages further back are kept, unless so much came in that there would be a hole before them.
+ */
+internal fun List<UiMessage>.caughtUp(page: List<ChatMessage>, had: Set<String>, pageSize: Int): List<UiMessage> {
+    val fresh = page.map { UiMessage(it) }
+    val oldest = fresh.minOfOrNull { it.instant }
+    val older = page.size >= pageSize && joins(page)
+    return merge(fresh, filter { it.pending || it.msg.id !in had || (older && oldest != null && it.instant < oldest) })
+}
+
+/** Whether [page] and these messages overlap, so nothing is missing between them. */
+internal fun List<UiMessage>.joins(page: List<ChatMessage>): Boolean {
+    val ids = page.mapTo(HashSet()) { it.id }
+    return any { it.msg.id in ids }
+}
+
 /** How far a message of mine has got. */
 enum class Receipt { Sending, Sent, Read }
 
@@ -152,9 +173,6 @@ class ChatViewModel(
         return ids.associateWith { by[it].orEmpty() }
     }
 
-    private fun merge(a: List<UiMessage>, b: List<UiMessage>): List<UiMessage> =
-        (a + b).distinctBy { it.msg.id }.sortedWith(compareBy<UiMessage> { it.pending }.thenBy { it.instant }.thenBy { it.msg.id })
-
     fun loadOlder() {
         val s = _state.value
         if (s.loadingOlder || s.endReached || s.loading) return
@@ -206,6 +224,33 @@ class ChatViewModel(
             ConversationEvent.InfoChanged -> viewModelScope.launch {
                 runCatching { repo.conversation(id) }.onSuccess { i -> if (i != null) _state.update { it.copy(info = i) } }
             }
+            ConversationEvent.Missed -> viewModelScope.launch { catchUp() }
+        }
+    }
+
+    /**
+     * The live link was closed while the app was away. Brings the newest page up to date (new,
+     * edited and unsent messages, reactions, members) without a spinner or losing older pages.
+     */
+    private suspend fun catchUp() {
+        val had = _state.value.messages.mapTo(HashSet()) { it.msg.id }
+        try {
+            val info = repo.conversation(id)
+            val members = repo.memberRows(id).associateBy { it.userId }
+            if (info == null || myId !in members) { _state.update { it.copy(gone = true) }; return }
+            val page = repo.messages(id)
+            _state.update { s ->
+                s.copy(
+                    info = info, members = members, error = null,
+                    messages = s.messages.caughtUp(page, had, ChatRepository.PAGE_SIZE),
+                    endReached = page.size < ChatRepository.PAGE_SIZE || (s.endReached && s.messages.joins(page)),
+                )
+            }
+            loadExtras(page)
+            markRead()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            // The next message or reopening the chat brings it up to date.
         }
     }
 

@@ -44,9 +44,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.minicoy.connect.ui.theme.LocalDarkTheme
 import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.floor
 import kotlin.math.sin
 import kotlinx.coroutines.launch
 
@@ -155,20 +153,10 @@ internal fun DrawScope.drawLagoon(p: Float, t: Float, sink: Float) {
             val away = q * w * 0.7f
             cloud(Offset(w * 0.70f + sin(t * 0.5f) * 2.dp.toPx() + away, h * 0.38f), h * 0.115f, 1f - q)
             cloud(Offset(w * 0.86f - sin(t * 0.4f + 1f) * 2.dp.toPx() + away, h * 0.60f), h * 0.090f, (1f - q) * 0.85f)
-            // The lagoon, in the same pixel waves as the sea under every page. It splashes as they pass through.
-            val px = 2.dp.toPx()
-            val stir = sin(q * PI.toFloat())
-            val water = lerp(Color(0xFF45CBCB), Color(0xFF0B4A6B), q); val foam = lerp(Color.White, Color(0xFF9CFBFF), q); val deep = lerp(Color(0xFF23AABD), Color(0xFF07304A), q)
-            var i = 0
-            while (i * px < w) {
-                val near = (1f - abs(i * px - x) / (h * 0.7f)).coerceAtLeast(0f)
-                val up = floor(h * 0.235f / px + sin(i * 0.34f + t * 1.8f) * 0.8f + sin(i * 0.17f - t * 1.1f) * 0.6f + near * stir * 3.4f)
-                val top = h - up * px
-                drawRect(water, Offset(i * px, top), Size(px + 0.6f, h - top))
-                drawRect(deep, Offset(i * px, h - floor(up * 0.42f) * px), Size(px + 0.6f, h))
-                drawRect(foam, Offset(i * px, top), Size(px + 0.6f, px))
-                i++
-            }
+            // The calm lagoon they sink into and rise from.
+            val level = h * 0.765f
+            drawRect(Brush.verticalGradient(listOf(lerp(Color(0xFF45CBCB), Color(0xFF0B4A6B), q), lerp(Color(0xFF23AABD), Color(0xFF07304A), q)), level, h), Offset(0f, level), Size(w, h - level))
+            drawRect(lerp(Color.White, Color(0xFF9CFBFF), q), Offset(0f, level), Size(w, 1.dp.toPx()), alpha = 0.55f)
             // Light on the glass.
             drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.34f), Color.Transparent), endY = h * 0.42f), size = Size(w, h * 0.42f), alpha = 1f - 0.55f * q)
         }

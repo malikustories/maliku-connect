@@ -16,22 +16,17 @@ import io.github.jan.supabase.postgrest.query.Order as Sort
 import io.github.jan.supabase.realtime.PostgresAction
 import io.github.jan.supabase.realtime.channel
 import io.github.jan.supabase.realtime.postgresChangeFlow
-import io.github.jan.supabase.realtime.realtime
 import io.github.jan.supabase.storage.storage
 import io.ktor.http.ContentType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -54,7 +49,7 @@ sealed interface MarketChange {
  * Businesses, their menus and products, offers and pickup orders. Orders are written only through
  * the server's place_order / set_order_status functions, which check every step.
  */
-class MarketRepository(private val supabase: SupabaseClient) {
+class MarketRepository(private val supabase: SupabaseClient, private val front: AppFront) {
 
     private val db get() = supabase.postgrest
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -244,8 +239,9 @@ class MarketRepository(private val supabase: SupabaseClient) {
     /**
      * Ids of orders that just changed on the server: new orders for my restaurants and status
      * updates on my own orders (the server only sends rows I'm allowed to see).
+     * Null means the app was away and some changes were missed.
      */
-    val liveOrderIds: SharedFlow<String> = channelFlow {
+    val liveOrderIds: SharedFlow<String?> = front.link<String?> { again ->
         val ch = supabase.channel("orders-live-${UUID.randomUUID()}")
         val flow = ch.postgresChangeFlow<PostgresAction>(schema = "public") { table = "orders" }
         launch {
@@ -258,13 +254,11 @@ class MarketRepository(private val supabase: SupabaseClient) {
                 rec?.get("id")?.jsonPrimitive?.content?.let { send(it) }
             }
         }
-        try {
-            ch.subscribe()
-            awaitCancellation()
-        } finally {
-            withContext(NonCancellable) { runCatching { supabase.realtime.removeChannel(ch) } }
-        }
+        supabase.hold(ch, again) { send(null) }
     }.shareIn(scope, SharingStarted.WhileSubscribed(5_000), replay = 0)
+
+    /** Waits, if need be, until the app is in front again, so nothing is fetched while nobody looks. */
+    suspend fun awaitFront() = front.await()
 
     // ------------------------------------------------------------------ safety
 

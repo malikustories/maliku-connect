@@ -96,8 +96,8 @@ fun AnimatedIcon(
     accent: Color = tint,
 ) {
     val painter = rememberVectorPainter(icon)
-    val reduce = rememberReduceMotion()
-    val animate = motion != IconMotion.None && !reduce
+    // Standing still, the icon shows its plain shape instead of stopping halfway through a move.
+    val animate = motion != IconMotion.None && !LocalAmbientStill.current
     val time = if (animate) rememberIdleTime() else null
     // Each icon starts at its own point in the loop so rows of the same icon don't move in lockstep.
     val offset = remember { Random.nextFloat() * 7f }
