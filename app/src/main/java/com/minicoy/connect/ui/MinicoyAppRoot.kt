@@ -197,6 +197,7 @@ fun MinicoyAppRoot(appVm: AppViewModel) {
             is AppState.Ready -> MainTabs(
                 appVm = appVm,
                 profile = s.profile,
+                saved = s.saved,
                 onProfileSaved = appVm::onProfileSaved,
                 onSignOut = appVm::signOut,
             )
@@ -244,10 +245,19 @@ private enum class Tab(
     Profile(ProfileRoute, ProfileRoute::class, R.string.tab_profile, LineIcons.User, IconMotion.Float),
 }
 
+/** Runs [then] once, when an app that was opened from its saved copy hears from the server again. */
+@Composable
+private fun OnceBack(saved: Boolean, then: () -> Unit) {
+    var waiting by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(saved) }
+    androidx.compose.runtime.LaunchedEffect(saved) { if (waiting && !saved) { waiting = false; then() } else if (saved) waiting = true }
+}
+
 @Composable
 private fun MainTabs(
     appVm: AppViewModel,
     profile: Profile,
+    /** Opened from this phone's saved copy; turns false once the server has answered. */
+    saved: Boolean,
     onProfileSaved: (Profile) -> Unit,
     onSignOut: (everywhere: Boolean) -> Unit,
 ) {
@@ -285,6 +295,8 @@ private fun MainTabs(
         container.presence.start()
         onPauseOrDispose { container.presence.stop() }
     }
+    // Opened with no signal and it's back now: start what couldn't start then.
+    OnceBack(saved) { chatVm.refreshQuietly(); container.presence.start(); container.push.register() }
 
     /** Opens (or reuses) a 1-to-1 chat with someone, e.g. from a directory listing. */
     val messagePerson: (String) -> Unit = { userId ->
@@ -387,12 +399,14 @@ private fun MainTabs(
             composable<FeedRoute> {
                 val feedVm: FeedViewModel = viewModel { FeedViewModel(container.feedRepository, container.offlineCache) }
                 val weatherVm: WeatherViewModel = viewModel { WeatherViewModel(container.weatherRepository) }
+                OnceBack(saved) { feedVm.refresh(); weatherVm.refresh() }
                 FeedScreen(
                     vm = feedVm,
                     me = profile,
                     weather = {
                         androidx.compose.foundation.layout.Column {
                             WeatherHero(weatherVm, onOpen = { nav.navigate(WeatherRoute) })
+                            com.minicoy.connect.ui.island.NextPrayerLine(onOpen = { nav.navigate(PrayerRoute) }, Modifier.padding(top = 12.dp))
                             com.minicoy.connect.ui.ServerBanner(Modifier.padding(top = 12.dp))
                         }
                     },
@@ -408,6 +422,7 @@ private fun MainTabs(
                         val homeVm: com.minicoy.connect.ui.feed.HomeExtrasViewModel = viewModel {
                             com.minicoy.connect.ui.feed.HomeExtrasViewModel(container.announcementRepository, container.profileRepository)
                         }
+                        OnceBack(saved) { homeVm.refresh() }
                         val home by homeVm.state.collectAsStateWithLifecycle()
                         androidx.compose.runtime.LaunchedEffect(home.message) {
                             home.message?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show(); homeVm.messageShown() }

@@ -7,8 +7,6 @@ import com.minicoy.connect.data.model.NewPost
 import com.minicoy.connect.data.model.NewReport
 import com.minicoy.connect.data.model.PersonRow
 import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.auth.auth
-import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.realtime.PostgresAction
@@ -44,12 +42,12 @@ sealed interface FeedChange {
 
 class FeedRepository(private val supabase: SupabaseClient, private val front: AppFront) {
 
-    private val db get() = supabase.postgrest
+    private val db get() = supabase.signedInDb
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _changes = MutableSharedFlow<FeedChange>(extraBufferCapacity = 16)
     val changes: SharedFlow<FeedChange> = _changes.asSharedFlow()
 
-    val myId: String get() = supabase.auth.currentUserOrNull()?.id ?: error("Not signed in")
+    val myId: String get() = supabase.myUserId
 
     // ------------------------------------------------------------------ posts
 

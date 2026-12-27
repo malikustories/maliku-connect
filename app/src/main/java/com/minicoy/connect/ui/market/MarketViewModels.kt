@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.minicoy.connect.data.ImageCompressor
 import com.minicoy.connect.data.MarketChange
 import com.minicoy.connect.data.MarketRepository
+import com.minicoy.connect.data.OfflineCache
 import com.minicoy.connect.data.model.Business
 import com.minicoy.connect.data.model.BusinessInput
 import com.minicoy.connect.data.model.BusinessItem
@@ -36,9 +37,12 @@ private suspend fun <T> attempt(onError: (String) -> Unit, block: suspend () -> 
     onError(e.toUserMessage()); null
 }
 
+/** A saved offer may have ended since it was saved. */
+private fun Offer.isLive() = runCatching { java.time.OffsetDateTime.parse(endsAt).isAfter(java.time.OffsetDateTime.now()) }.getOrDefault(true)
+
 // ====================================================================== Market tab sections
 
-class MarketHomeViewModel(private val repo: MarketRepository) : ViewModel() {
+class MarketHomeViewModel(private val repo: MarketRepository, private val cache: OfflineCache) : ViewModel() {
     data class State(
         val businesses: List<Business> = emptyList(),
         val offers: List<Offer> = emptyList(),
@@ -49,7 +53,11 @@ class MarketHomeViewModel(private val repo: MarketRepository) : ViewModel() {
         val shops get() = businesses.filter { !it.isRestaurant }
     }
 
-    private val _state = MutableStateFlow(State())
+    private val _state = MutableStateFlow(
+        cache.read<List<Business>>("businesses").let { saved ->
+            State(businesses = saved.orEmpty(), offers = cache.read<List<Offer>>("offers").orEmpty().filter { it.isLive() }, loading = saved == null)
+        }
+    )
     val state: StateFlow<State> = _state.asStateFlow()
 
     init {
@@ -63,6 +71,8 @@ class MarketHomeViewModel(private val repo: MarketRepository) : ViewModel() {
         viewModelScope.launch {
             val b = attempt({ m -> _state.update { it.copy(error = m) } }) { repo.businesses() }
             val o = attempt({ }) { repo.liveOffers() }
+            if (b != null) cache.write("businesses", b)
+            if (o != null) cache.write("offers", o)
             _state.update { it.copy(businesses = b ?: it.businesses, offers = o ?: it.offers, loading = false, error = if (b != null) null else it.error) }
         }
     }
@@ -70,7 +80,10 @@ class MarketHomeViewModel(private val repo: MarketRepository) : ViewModel() {
 
 // ====================================================================== business page + cart
 
-class BusinessViewModel(private val id: String, private val repo: MarketRepository) : ViewModel() {
+class BusinessViewModel(private val id: String, private val repo: MarketRepository, private val cache: OfflineCache) : ViewModel() {
+    @kotlinx.serialization.Serializable
+    private data class Saved(val business: Business, val items: List<BusinessItem>, val offers: List<Offer>)
+
     data class State(
         val business: Business? = null,
         val items: List<BusinessItem> = emptyList(),
@@ -78,6 +91,8 @@ class BusinessViewModel(private val id: String, private val repo: MarketReposito
         val cart: Map<String, Int> = emptyMap(),
         val note: String = "",
         val loading: Boolean = true,
+        /** Showing the saved copy: the server couldn't be reached. */
+        val offline: Boolean = false,
         val placing: Boolean = false,
         val gone: Boolean = false,
         val message: String? = null,
@@ -89,7 +104,10 @@ class BusinessViewModel(private val id: String, private val repo: MarketReposito
             get() = items.groupBy { it.section?.takeIf { s -> s.isNotBlank() } ?: "More" }.toList()
     }
 
-    private val _state = MutableStateFlow(State())
+    private val key = "business-$id"
+    private val _state = MutableStateFlow(
+        cache.read<Saved>(key)?.let { State(business = it.business, items = it.items, offers = it.offers.filter { o -> o.isLive() }, loading = false) } ?: State()
+    )
     val state: StateFlow<State> = _state.asStateFlow()
     val myId get() = repo.myId
     val isOwner get() = _state.value.business?.ownerId == repo.myId
@@ -111,12 +129,23 @@ class BusinessViewModel(private val id: String, private val repo: MarketReposito
 
     fun load() {
         viewModelScope.launch {
-            val err: (String) -> Unit = { m -> _state.update { it.copy(message = m) } }
+            var failed = false
+            val err: (String) -> Unit = { m ->
+                failed = true
+                // With something on screen the "no connection" strip says it; otherwise say it in words.
+                _state.update { if (it.business != null) it.copy(offline = true) else it.copy(message = m) }
+            }
             val b = attempt(err) { repo.business(id) }
-            if (b == null) { _state.update { it.copy(loading = false, gone = it.business == null) }; return@launch }
+            if (b == null) {
+                // Taken off the app, or never loaded: close the page. No signal: stay with the saved copy.
+                if (!failed) cache.remove(key)
+                _state.update { it.copy(loading = false, gone = !failed || it.business == null) }
+                return@launch
+            }
             val owner = b.ownerId == repo.myId
-            val items = attempt(err) { repo.items(id) } ?: emptyList()
-            val offers = attempt(err) { repo.offersFor(id, includeEnded = owner) } ?: emptyList()
+            val items = attempt(err) { repo.items(id) } ?: _state.value.items
+            val offers = attempt(err) { repo.offersFor(id, includeEnded = owner) } ?: _state.value.offers
+            if (!failed) { cache.write(key, Saved(b, items, offers)); _state.update { it.copy(offline = false) } }
             _state.update { s ->
                 // Drop anything from the cart that's sold out or gone.
                 val ok = items.filter { it.available }.map { it.id }.toSet()

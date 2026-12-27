@@ -52,7 +52,10 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.Density
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -212,7 +215,8 @@ private fun Item(tab: NavTab, index: Int, selected: Boolean, modifier: Modifier,
     ) {
         Box(Modifier.graphicsLayer {
             val k = lift()
-            translationY = -k * 31.dp.toPx() - k * hop() * 20.dp.toPx()
+            // Resting icons sit a little high, above their name; the picked one is up on the buoy.
+            translationY = -(9f + k * 22f).dp.toPx() - k * hop() * 20.dp.toPx()
             val s = 1f + 0.10f * k; scaleX = s; scaleY = s
             rotationZ = k * hop() * (if (index % 2 == 0) 14f else -14f)
         }) {
@@ -225,9 +229,13 @@ private fun Item(tab: NavTab, index: Int, selected: Boolean, modifier: Modifier,
                 Text(if (tab.badge > 99) "99+" else tab.badge.toString(), color = Color.White, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 14.sp), textAlign = TextAlign.Center)
             }
         }
-        Text(
-            tab.label, color = scheme.primary, style = MaterialTheme.typography.labelSmall, maxLines = 1,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp).graphicsLayer { val k = lift(); alpha = k * k; translationY = 10.dp.toPx() * (1f - k) },
-        )
+        // Every tab says what it is. Very large text sizes are held back here so the five names still fit.
+        val here = LocalDensity.current
+        CompositionLocalProvider(LocalDensity provides Density(here.density, here.fontScale.coerceAtMost(1.2f))) {
+            Text(
+                tab.label, color = if (selected) scheme.primary else idle, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
+            )
+        }
     }
 }

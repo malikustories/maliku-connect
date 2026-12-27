@@ -380,7 +380,11 @@ fun EditClassifiedScreen(kindArg: String, id: String?, me: Profile, onBack: () -
     var loaded by remember { mutableStateOf(id == null) }
 
     LaunchedEffect(id) {
-        if (id != null) repo.get(id)?.let { c ->
+        // Couldn't be read: say so and leave Save off, rather than save an empty listing over the real one.
+        val saved = try { id?.let { repo.get(it) } }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Exception) { error = e.toUserMessage(); return@LaunchedEffect }
+        saved?.let { c ->
             kind = c.kind; title = c.title; details = c.details.orEmpty(); category = c.category
             price = c.price?.let { p -> if (p % 1.0 == 0.0) p.toLong().toString() else p.toString() } ?: ""
             priceUnit = c.priceUnit.orEmpty(); quantity = c.quantity.orEmpty(); village = c.village; place = c.place.orEmpty()

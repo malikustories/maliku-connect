@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.test.core.app.ApplicationProvider
@@ -101,7 +102,7 @@ class Screens {
         val c = app.container
         val vm: FeedViewModel = viewModel { FeedViewModel(c.feedRepository, c.offlineCache) }
         val weather: WeatherViewModel = viewModel { WeatherViewModel(c.weatherRepository) }
-        FeedScreen(vm, me, {}, {}, weather = { WeatherHero(weather, {}) })
+        FeedScreen(vm, me, {}, {}, weather = { androidx.compose.foundation.layout.Column { WeatherHero(weather, {}); com.minicoy.connect.ui.island.NextPrayerLine({}, Modifier.padding(top = 12.dp)) } })
     }
 
     @Test fun home() { show(false, null, 0) { Feed() }; run(1700); shoot("real-home"); rule.onAllNodesWithText("Pull for the next hours", useUnmergedTree = true).onFirst().performClick(); run(900); shoot("real-home-open") }
@@ -111,6 +112,37 @@ class Screens {
     @Test fun help() { show(true, null, null) { com.minicoy.connect.ui.social.HelpScreen {} }; run(1200); rule.onAllNodesWithContentDescription("Pull to read", useUnmergedTree = true).onFirst().performClick(); run(900); shoot("real-help") }
     @Test fun prayer() { show(false, null, null) { com.minicoy.connect.ui.island.PrayerScreen {} }; run(1200); shoot("real-prayer") }
     @Test fun login() { show(false, null, null) { com.minicoy.connect.ui.auth.AuthFlow() }; run(3600); shoot("real-login"); rule.onAllNodesWithText("I already have an account", useUnmergedTree = true).onFirst().performClick(); run(1800); shoot("real-login-form") }
+    // ---- 1.2.0: opened with no signal, from what was saved
+    private fun cache() = OfflineCache(ApplicationProvider.getApplicationContext())
+    @Test fun homeCloudy() {
+        cache().write("weather", cache().read<WeatherSnapshot>("weather")!!.copy(code = 3))
+        show(false, null, 0) { Feed() }; run(3400); shoot("off-home-cloudy")
+    }
+    @Test fun homePartly() {
+        cache().write("weather", cache().read<WeatherSnapshot>("weather")!!.copy(code = 2))
+        show(false, null, 3) { Feed() }; run(3400); shoot("off-home-partly")
+    }
+    @Test fun savedShips() {
+        cache().write("ships", listOf(com.minicoy.connect.data.ShipUpdate(id = 1, postedAt = "2026-12-26T08:00:00Z", body = "Example sailing notice.", mentionsMinicoy = true)))
+        show(false, null, null) { com.minicoy.connect.ui.island.ShipsScreen {} }; run(2400); shoot("off-ships")
+    }
+    @Test fun savedDonors() {
+        cache().write("donors", listOf("B+" to "Bada", "O+" to "Kudehi").mapIndexed { i, (g, v) -> com.minicoy.connect.data.BloodDonor("d$i", g, v, phone = "") })
+        show(false, null, null) { com.minicoy.connect.ui.island.DonorsScreen(me, {}, {}) }; run(2400); shoot("off-donors")
+    }
+    @Test fun savedDraft() {
+        com.minicoy.connect.data.PostDrafts(app).write("The evening race starts at five. Everyone is", null)
+        show(false, "Bada", null) { com.minicoy.connect.ui.feed.ComposePostScreen(me) {} }; run(1200); shoot("off-draft")
+        val box = rule.onNode(androidx.compose.ui.test.hasSetTextAction())
+        box.performTextInput(" wel"); run(100); box.performTextInput("come."); run(500)
+        val typed = box.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text
+        org.junit.Assert.assertEquals("The evening race starts at five. Everyone is welcome.", typed)
+        com.minicoy.connect.data.PostDrafts(app).clear()
+    }
+    @Test fun homeLargeText() {
+        org.robolectric.RuntimeEnvironment.setFontScale(1.5f)
+        show(true, "Kudehi", 0) { Feed() }; run(1700); shoot("off-home-large")
+    }
     @Test fun compose() { show(false, "Bada", null) { com.minicoy.connect.ui.feed.ComposePostScreen(me) {} }; run(1200); shoot("real-compose") }
     @Test fun market() { show(false, "Kendiparty", 2) {
         val c = app.container

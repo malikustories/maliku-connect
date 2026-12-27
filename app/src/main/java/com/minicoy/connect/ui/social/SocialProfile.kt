@@ -108,7 +108,12 @@ class UserProfileViewModel(
     private val userId: String,
     private val profiles: ProfileRepository,
     private val feed: FeedRepository,
+    /** Given for my own profile only: it then opens from the last saved copy. */
+    private val cache: com.minicoy.connect.data.OfflineCache? = null,
 ) : ViewModel() {
+
+    @kotlinx.serialization.Serializable
+    private data class Saved(val card: ProfileCard, val posts: List<FeedPost>)
 
     data class State(
         val card: ProfileCard? = null,
@@ -120,7 +125,7 @@ class UserProfileViewModel(
         val gone: Boolean = false,
     )
 
-    private val _state = MutableStateFlow(State())
+    private val _state = MutableStateFlow(cache?.read<Saved>("my_profile")?.takeIf { it.card.id == userId }?.let { State(card = it.card, posts = it.posts) } ?: State())
     val state: StateFlow<State> = _state.asStateFlow()
 
     init {
@@ -152,6 +157,7 @@ class UserProfileViewModel(
                 } else {
                     val posts = if (card.canView) feed.postsBy(userId) else emptyList()
                     _state.update { it.copy(card = card, posts = posts) }
+                    cache?.write("my_profile", Saved(card, posts))
                 }
             } catch (e: Exception) {
                 _state.update { it.copy(error = e.toUserMessage()) }

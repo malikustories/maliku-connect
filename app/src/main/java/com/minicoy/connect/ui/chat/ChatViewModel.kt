@@ -19,6 +19,7 @@ import com.minicoy.connect.ui.components.parseTimestamp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -125,22 +126,29 @@ class ChatViewModel(
         viewModelScope.launch {
             _state.update { it.copy(loading = true, error = null) }
             try {
-                val info = async { repo.conversation(id) }
-                val members = async { repo.memberRows(id) }
-                val msgs = async { repo.messages(id) }
-                val blocked = async { runCatching { repo.blockedIds() }.getOrDefault(emptySet()) }
-                val i = info.await()
-                if (i == null) { _state.update { it.copy(gone = true) }; return@launch }
-                val m = members.await().associateBy { it.userId }
-                val page = msgs.await()
+                // In a scope of its own, so losing the signal ends in the message below and not in a crash.
+                var i: ConversationInfo? = null
+                var rows: List<MemberRow> = emptyList()
+                var page: List<ChatMessage> = emptyList()
+                var blockedIds: Set<String> = emptySet()
+                coroutineScope {
+                    val info = async { repo.conversation(id) }
+                    val members = async { repo.memberRows(id) }
+                    val msgs = async { repo.messages(id) }
+                    val blocked = async { runCatching { repo.blockedIds() }.getOrDefault(emptySet()) }
+                    i = info.await(); rows = members.await(); page = msgs.await(); blockedIds = blocked.await()
+                }
+                val found = i
+                if (found == null) { _state.update { it.copy(gone = true) }; return@launch }
+                val m = rows.associateBy { it.userId }
                 _state.update { s ->
                     val known = page.map { it.id }.toSet()
                     s.copy(
-                        info = i,
+                        info = found,
                         members = m,
                         messages = merge(page.map { UiMessage(it) }, s.messages.filter { it.pending || it.msg.id !in known }),
                         endReached = page.size < ChatRepository.PAGE_SIZE,
-                        blocked = !i.isGroup && m.keys.any { it != myId && it in blocked.await() },
+                        blocked = !found.isGroup && m.keys.any { it != myId && it in blockedIds },
                     )
                 }
                 loadExtras(page)

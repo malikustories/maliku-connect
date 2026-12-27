@@ -57,7 +57,7 @@ import com.minicoy.connect.ui.social.SubScreen
 @Composable
 fun MarketSections(onOpenBusiness: (String) -> Unit, onSeeAll: (String) -> Unit, onAddBusiness: () -> Unit, onClassifieds: (String) -> Unit = {}) {
     val container = appContainer()
-    val vm: MarketHomeViewModel = viewModel { MarketHomeViewModel(container.marketRepository) }
+    val vm: MarketHomeViewModel = viewModel { MarketHomeViewModel(container.marketRepository, container.offlineCache) }
     val s by vm.state.collectAsStateWithLifecycle()
     Column(verticalArrangement = Arrangement.spacedBy(20.dp), modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)) {
         Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -83,7 +83,7 @@ fun MarketSections(onOpenBusiness: (String) -> Unit, onSeeAll: (String) -> Unit,
             ThingPicture(Thing.Shop, MaterialTheme.colorScheme.primary, Modifier.size(64.dp)) { Icon(Icons.Rounded.AddBusiness, null, tint = MaterialTheme.colorScheme.primary) }
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                Text(if (s.businesses.isEmpty() && !s.loading) "Be the first business on Maliku" else "Add your business", style = MaterialTheme.typography.titleMedium)
+                Text(if (s.businesses.isEmpty() && !s.loading && s.error == null) "Be the first business on Maliku" else "Add your business", style = MaterialTheme.typography.titleMedium)
                 Text("Restaurant, shop or market: menu, prices, offers and orders.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -96,13 +96,15 @@ fun MarketSections(onOpenBusiness: (String) -> Unit, onSeeAll: (String) -> Unit,
 @Composable
 fun MarketListScreen(kind: String, onBack: () -> Unit, onOpenBusiness: (String) -> Unit) {
     val container = appContainer()
-    val vm: MarketHomeViewModel = viewModel(key = "market-all") { MarketHomeViewModel(container.marketRepository) }
+    val vm: MarketHomeViewModel = viewModel(key = "market-all") { MarketHomeViewModel(container.marketRepository, container.offlineCache) }
     val s by vm.state.collectAsStateWithLifecycle()
     val title = when (kind) { "offers" -> "Offers"; "restaurant" -> "Eat"; else -> "Shops & markets" }
     SubScreen(title, onBack) {
         PullToRefreshBox(isRefreshing = false, onRefresh = vm::load, modifier = Modifier.fillMaxSize()) {
             LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxSize()) {
+                if (s.error != null && s.businesses.isNotEmpty()) item { com.minicoy.connect.ui.components.OfflineBanner(inset = 0.dp) }
                 if (s.loading) item { SkeletonCards(3) }
+                else if (s.error != null && s.businesses.isEmpty()) item { com.minicoy.connect.ui.components.ErrorBanner(s.error) }
                 else if (kind == "offers") {
                     if (s.offers.isEmpty()) item { EmptyState("No offers right now", "When shops post discounts, they'll show here until they end.", thing = com.minicoy.connect.ui.three.Thing.Shop, icon = LineIcons.Store) }
                     items(s.offers, key = { it.id }) { o -> OfferCard(o, onClick = { onOpenBusiness(o.businessId) }, wide = true) }

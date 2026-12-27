@@ -130,7 +130,8 @@ class FeedViewModel(private val repo: FeedRepository, private val cache: Offline
                     st.copy(posts = st.posts + page.filterNot { it.id in known }, endReached = page.size < FeedRepository.PAGE_SIZE)
                 }
             } catch (e: Exception) {
-                _state.update { it.copy(message = e.toUserMessage()) }
+                // With no signal the strip above the posts says so already.
+                _state.update { if (it.error != null) it else it.copy(message = e.toUserMessage()) }
             } finally {
                 _state.update { it.copy(loadingMore = false) }
             }

@@ -77,6 +77,7 @@ import com.minicoy.connect.ui.appContainer
 import com.minicoy.connect.ui.components.EmptyState
 import com.minicoy.connect.ui.components.ErrorBanner
 import com.minicoy.connect.ui.components.IslandChip
+import com.minicoy.connect.ui.components.OfflineBanner
 import com.minicoy.connect.ui.components.islandCard
 import com.minicoy.connect.ui.components.timeAgo
 import com.minicoy.connect.ui.motion.LineIcons
@@ -96,12 +97,17 @@ fun ShipsScreen(onBack: () -> Unit) {
     val container = appContainer()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var updates by remember { mutableStateOf<List<ShipUpdate>?>(null) }
+    // The last list seen shows at once, so sailings can be checked with no signal too.
+    var updates by remember { mutableStateOf(container.offlineCache.read<List<ShipUpdate>>("ships")) }
     var error by remember { mutableStateOf<String?>(null) }
     var refreshing by remember { mutableStateOf(false) }
     var filter by remember { mutableStateOf(0) }  // 0 all, 1 updates, 2 schedules
     fun load() = scope.launch {
-        try { updates = container.islandRepository.shipUpdates(150); error = null } catch (e: Exception) { error = e.toUserMessage() }
+        try {
+            val fresh = container.islandRepository.shipUpdates(150)
+            updates = fresh; error = null
+            container.offlineCache.write("ships", fresh)
+        } catch (e: Exception) { error = e.toUserMessage() }
         refreshing = false
     }
     LaunchedEffect(Unit) { load() }
@@ -121,6 +127,7 @@ fun ShipsScreen(onBack: () -> Unit) {
                     }
                 }
                 val all = updates
+                if (all != null && error != null) item { OfflineBanner(inset = 0.dp) }
                 val latestSchedule = all?.firstOrNull { it.isSchedule }
                 if (latestSchedule != null) item {
                     Row(

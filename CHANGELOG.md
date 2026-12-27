@@ -1,5 +1,16 @@
 # Changelog
 
+## Minicoy Connect 1.2.0 (versionCode 22): works with weak internet
+
+- **Opens with no signal.** The app shows what was saved last time and updates itself when the signal is back.
+- **More saved for later.** Your profile, ships, shops and blood donors can be read without internet, once each
+  page has been opened with it. Offers that have ended are hidden.
+- **Drafts.** A half-written post and its photo are kept when you leave, until you post it or start over.
+- **Next prayer on Home,** in one line under the weather. Tap it for the day's times.
+- **Clearer Home.** Weather text is easier to read, one + button for a new post, and every tab shows its name.
+- **Easier buttons.** WhatsApp and Call are further apart for blood donors, and + and − on menus are bigger.
+- **Fixed: a crash** when the signal dropped while the Island tab, a chat, a group or a listing was loading.
+
 ## Minicoy Connect 1.1.1 (versionCode 21): calmer and easier on the battery
 
 - **The sea waves are gone.** Pages, header cards, the login page and the opening are cleaner now.

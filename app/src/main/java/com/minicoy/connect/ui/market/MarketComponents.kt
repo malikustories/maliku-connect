@@ -181,11 +181,11 @@ fun OfferCard(o: Offer, onClick: () -> Unit, modifier: Modifier = Modifier, wide
 @Composable
 fun QtyStepper(qty: Int, enabled: Boolean, onAdd: () -> Unit, onRemove: () -> Unit) {
     AnimatedContent(qty > 0, transitionSpec = { (scaleIn() + fadeIn()) togetherWith (scaleOut() + fadeOut()) }, label = "qty") { some ->
-        if (!some) FilledTonalIconButton(onClick = onAdd, enabled = enabled, modifier = Modifier.size(40.dp)) { Icon(Icons.Rounded.Add, "Add") }
+        if (!some) FilledTonalIconButton(onClick = onAdd, enabled = enabled, modifier = Modifier.size(48.dp)) { Icon(Icons.Rounded.Add, "Add") }
         else Row(verticalAlignment = Alignment.CenterVertically) {
-            FilledTonalIconButton(onClick = onRemove, modifier = Modifier.size(36.dp)) { Icon(Icons.Rounded.Remove, "One less") }
+            FilledTonalIconButton(onClick = onRemove, modifier = Modifier.size(48.dp)) { Icon(Icons.Rounded.Remove, "One less") }
             AnimatedContent(qty, label = "n") { n -> Text("$n", style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(32.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
-            FilledIconButton(onClick = onAdd, enabled = enabled, modifier = Modifier.size(36.dp)) { Icon(Icons.Rounded.Add, "One more") }
+            FilledIconButton(onClick = onAdd, enabled = enabled, modifier = Modifier.size(48.dp)) { Icon(Icons.Rounded.Add, "One more") }
         }
     }
 }

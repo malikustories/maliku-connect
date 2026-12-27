@@ -3,8 +3,6 @@ package com.minicoy.connect.data
 import com.minicoy.connect.data.model.CommentAuthor
 import com.minicoy.connect.data.model.NewReport
 import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.auth.auth
-import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.storage.storage
@@ -87,8 +85,8 @@ data class ClassifiedInput(
 
 /** Buy & sell, Today's catch, Lost & found and Jobs: one table, one set of rules. */
 class ClassifiedsRepository(private val supabase: SupabaseClient) {
-    private val db get() = supabase.postgrest
-    val myId: String get() = supabase.auth.currentUserOrNull()?.id ?: error("Not signed in")
+    private val db get() = supabase.signedInDb
+    val myId: String get() = supabase.myUserId
 
     private val _changes = MutableSharedFlow<String>(extraBufferCapacity = 16)
     /** Ids of listings saved, changed or deleted in this app, so open lists refresh. */

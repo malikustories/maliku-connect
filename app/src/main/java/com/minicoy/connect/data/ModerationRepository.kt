@@ -2,7 +2,6 @@ package com.minicoy.connect.data
 
 import com.minicoy.connect.data.model.Person
 import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
 import kotlinx.serialization.SerialName
@@ -46,7 +45,7 @@ data class BlockedPerson(
 
 /** Blocking, reports and team roles. The server checks every permission again. */
 class ModerationRepository(private val supabase: SupabaseClient) {
-    private val db get() = supabase.postgrest
+    private val db get() = supabase.signedInDb
 
     suspend fun blocked(): List<BlockedPerson> =
         db.from("blocks").select(

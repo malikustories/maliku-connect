@@ -52,6 +52,7 @@ class AppContainer(val appContext: Context) {
     val presence by lazy { PresenceHub(supabase, chatRepository) }
     val moderationRepository by lazy { ModerationRepository(supabase) }
     val offlineCache by lazy { OfflineCache(appContext) }
+    val postDrafts by lazy { PostDrafts(appContext) }
     val weatherRepository by lazy { WeatherRepository(offlineCache) }
     val appearance by lazy { AppearanceStore(appContext) }
     val push by lazy { PushManager(appContext, supabase) }

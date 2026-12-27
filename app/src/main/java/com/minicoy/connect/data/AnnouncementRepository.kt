@@ -3,7 +3,6 @@ package com.minicoy.connect.data
 import com.minicoy.connect.data.model.Announcement
 import com.minicoy.connect.data.model.AnnouncementInput
 import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -24,7 +23,7 @@ class AnnouncementRepository(private val supabase: SupabaseClient) {
     private val _changes = MutableSharedFlow<NewsChange>(extraBufferCapacity = 16)
     val changes: SharedFlow<NewsChange> = _changes.asSharedFlow()
 
-    private val table get() = supabase.postgrest.from("announcements")
+    private val table get() = supabase.signedInDb.from("announcements")
 
     /** Pinned notices, newest first. */
     suspend fun pinned(category: String?): List<Announcement> = table.select(COLUMNS) {

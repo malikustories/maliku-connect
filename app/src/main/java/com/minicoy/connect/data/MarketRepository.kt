@@ -9,8 +9,6 @@ import com.minicoy.connect.data.model.Offer
 import com.minicoy.connect.data.model.OfferInput
 import com.minicoy.connect.data.model.Order
 import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.auth.auth
-import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order as Sort
 import io.github.jan.supabase.realtime.PostgresAction
@@ -51,9 +49,9 @@ sealed interface MarketChange {
  */
 class MarketRepository(private val supabase: SupabaseClient, private val front: AppFront) {
 
-    private val db get() = supabase.postgrest
+    private val db get() = supabase.signedInDb
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    val myId: String get() = supabase.auth.currentUserOrNull()?.id ?: error("Not signed in")
+    val myId: String get() = supabase.myUserId
 
     private val _changes = MutableSharedFlow<MarketChange>(extraBufferCapacity = 32)
     val changes: SharedFlow<MarketChange> = _changes.asSharedFlow()

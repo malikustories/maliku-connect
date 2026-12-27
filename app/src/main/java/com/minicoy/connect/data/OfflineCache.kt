@@ -21,9 +21,12 @@ class OfflineCache(context: Context) {
             dir.mkdirs()
             val tmp = File(dir, "$key.json.tmp")
             tmp.writeText(json.encodeToString(value))
-            tmp.renameTo(File(dir, "$key.json"))
+            val file = File(dir, "$key.json")
+            if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
         }
     }
+
+    fun remove(key: String) { runCatching { File(dir, "$key.json").delete() } }
 
     fun clear() {
         runCatching { dir.deleteRecursively() }

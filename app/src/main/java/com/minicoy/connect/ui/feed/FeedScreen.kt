@@ -1,7 +1,6 @@
 package com.minicoy.connect.ui.feed
 
 import androidx.compose.foundation.layout.Row
-import com.minicoy.connect.ui.components.IslandFab
 import com.minicoy.connect.ui.components.IslandChip
 import com.minicoy.connect.ui.motion.IconMotion
 import com.minicoy.connect.ui.motion.LineIcons
@@ -33,7 +32,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.PersonSearch
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Home
@@ -48,7 +46,6 @@ import androidx.compose.material3.Text
 import com.minicoy.connect.ui.components.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
@@ -97,8 +94,6 @@ fun FeedScreen(
             (info.visibleItemsInfo.lastOrNull()?.index ?: 0) >= info.totalItemsCount - 5
         }.distinctUntilChanged().filter { it }.collect { vm.loadMore() }
     }
-
-    val scrolledDown by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
 
     Box(Modifier.fillMaxSize()) {
         PullToRefreshBox(isRefreshing = s.refreshing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
@@ -198,7 +193,6 @@ fun FeedScreen(
             }
         }
 
-        IslandFab("New post", Icons.Rounded.Add, onCompose, expanded = !scrolledDown, visible = true)
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 80.dp))
     }
 }

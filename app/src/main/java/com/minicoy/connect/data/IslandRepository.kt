@@ -2,8 +2,6 @@ package com.minicoy.connect.data
 
 import com.minicoy.connect.data.model.NewReport
 import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.auth.auth
-import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Order
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -98,8 +96,8 @@ object BloodGroups { val all = listOf("A+", "A-", "B+", "B-", "AB+", "AB-", "O+"
 
 /** Ships (read from LakShip by the server), polls and the blood donor list. */
 class IslandRepository(private val supabase: SupabaseClient) {
-    private val db get() = supabase.postgrest
-    val myId: String get() = supabase.auth.currentUserOrNull()?.id ?: error("Not signed in")
+    private val db get() = supabase.signedInDb
+    val myId: String get() = supabase.myUserId
 
     // ------------------------------------------------------------------ ships
     suspend fun shipUpdates(limit: Int = 100): List<ShipUpdate> = db.from("ship_updates").select {

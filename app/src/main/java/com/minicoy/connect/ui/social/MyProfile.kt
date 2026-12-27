@@ -82,7 +82,7 @@ fun MyProfileTab(
 ) {
     val container = appContainer()
     val vm: UserProfileViewModel = viewModel(key = "me-${profile.id}") {
-        UserProfileViewModel(profile.id, container.profileRepository, container.feedRepository)
+        UserProfileViewModel(profile.id, container.profileRepository, container.feedRepository, container.offlineCache)
     }
     val s by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -136,6 +136,7 @@ fun MyProfileTab(
             onReport = vm::reportPost,
             onLikers = onLikers,
             extraHeader = {
+                if (s.error != null) item("offline") { com.minicoy.connect.ui.components.OfflineBanner(Modifier.padding(top = 8.dp)) }
                 if (profile.avatarUrl == null && !profile.suspended) item("photo") {
                     // A gentle nudge: faces make the island feel like the island.
                     Row(

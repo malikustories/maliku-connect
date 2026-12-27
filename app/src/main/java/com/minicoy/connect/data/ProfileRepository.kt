@@ -7,7 +7,6 @@ import com.minicoy.connect.data.model.Profile
 import com.minicoy.connect.data.model.ProfileCard
 import com.minicoy.connect.data.model.Suggestion
 import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.storage.storage
 import io.ktor.http.ContentType
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -26,7 +25,7 @@ data class FollowChange(val userId: String, val status: String?)
  */
 class ProfileRepository(private val supabase: SupabaseClient) {
 
-    private val db get() = supabase.postgrest
+    private val db get() = supabase.signedInDb
     private val _follows = MutableSharedFlow<FollowChange>(extraBufferCapacity = 16)
     val followChanges: SharedFlow<FollowChange> = _follows.asSharedFlow()
 

@@ -10,8 +10,6 @@ import com.minicoy.connect.data.model.NewMessage
 import com.minicoy.connect.data.model.Person
 import com.minicoy.connect.data.model.Reaction
 import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.auth.auth
-import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.postgrest.query.filter.FilterOperator
@@ -94,9 +92,9 @@ class OutgoingFile(
 class ChatRepository(private val supabase: SupabaseClient, private val front: AppFront) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val db get() = supabase.postgrest
+    private val db get() = supabase.signedInDb
     private val media get() = supabase.storage.from(MEDIA_BUCKET)
-    val myId: String get() = supabase.auth.currentUserOrNull()?.id ?: error("Not signed in")
+    val myId: String get() = supabase.myUserId
 
     /** The chat currently on screen, so its new messages don't count as unread. */
     val openConversation = MutableStateFlow<String?>(null)

@@ -173,10 +173,10 @@ fun GlowBadge(size: Int = 96, content: @Composable () -> Unit) {
 
 /** Shown above saved content when the server can't be reached. */
 @Composable
-fun OfflineBanner(modifier: Modifier = Modifier) {
+fun OfflineBanner(modifier: Modifier = Modifier, inset: androidx.compose.ui.unit.Dp = 16.dp) {
     androidx.compose.foundation.layout.Row(
         modifier.fillMaxWidth()
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = inset)
             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f), androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,

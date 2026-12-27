@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bloodtype
@@ -90,22 +91,46 @@ class IslandHubViewModel(private val repo: IslandRepository) : ViewModel() {
     }
 }
 
-/** "Next prayer · Asr at 3:55 pm (in 1 h 20 m)", refreshed every 30 s. */
+/** The next prayer and how long until then: "Asr 3:55 PM", "in 1 h 20 m". */
+data class NextPrayer(val at: String, val wait: String)
+
+/** "Asr 3:55 PM · in 1 h 20 m", refreshed every 30 s. */
 @Composable
-fun rememberNextPrayer(store: PrayerSettingsStore): String {
+fun rememberNextPrayer(store: PrayerSettingsStore): String = rememberNextPrayerParts(store)?.let { "${it.at} · ${it.wait}" } ?: ""
+
+@Composable
+fun rememberNextPrayerParts(store: PrayerSettingsStore): NextPrayer? {
     val settings by store.settings.collectAsStateWithLifecycle()
-    var text by remember { mutableStateOf("") }
+    var text by remember { mutableStateOf<NextPrayer?>(null) }
     LaunchedEffect(settings) {
         while (true) {
             val now = LocalDateTime.now(PrayerCalculator.ZONE)
             val (p, at) = store.next(now)
             val left = Duration.between(now, at)
             val inText = if (left.toHours() > 0) "in\u00A0${left.toHours()}\u00A0h\u00A0${left.toMinutes() % 60}\u00A0m" else "in\u00A0${left.toMinutes().coerceAtLeast(1)}\u00A0min"
-            text = "${p.label} ${at.format(DateTimeFormatter.ofPattern("h:mm a"))} · $inText"
+            text = NextPrayer("${p.label} ${at.format(DateTimeFormatter.ofPattern("h:mm'\u00A0'a"))}", inText)
             delay(30_000)
         }
     }
     return text
+}
+
+/** One quiet line on Home, under the weather: the next prayer. Opens today's times. */
+@Composable
+fun NextPrayerLine(onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val next = rememberNextPrayerParts(appContainer().prayerSettings)
+    Row(
+        modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(18.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .clickable(onClickLabel = "Prayer times", onClick = onOpen).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.NightsStay, null, tint = Color(0xFF7A5AC8).adaptive(), modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(12.dp))
+        Text(next?.let { "Next: ${it.at}" } ?: "Prayer times", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(8.dp))
+        Text(next?.wait.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
 
 /** Four tiles at the top of the Island tab. */

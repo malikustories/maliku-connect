@@ -3,8 +3,9 @@ package com.minicoy.connect.ui.feed
 import com.minicoy.connect.ui.components.islandCard
 import com.minicoy.connect.ui.sea.islandPage
 import com.minicoy.connect.ui.components.TopBarButton
-import android.content.Context
 import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -43,6 +44,10 @@ import com.minicoy.connect.ui.components.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +56,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -58,41 +64,83 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import com.minicoy.connect.data.FeedRepository
-import com.minicoy.connect.data.ImageCompressor
+import com.minicoy.connect.data.PostDrafts
 import com.minicoy.connect.data.model.Profile
 import com.minicoy.connect.data.toUserMessage
 import com.minicoy.connect.ui.appContainer
 import com.minicoy.connect.ui.components.Avatar
 import com.minicoy.connect.ui.components.ErrorBanner
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val MAX_POST = 4000
 
 class ComposePostViewModel(
     private val repo: FeedRepository,
     private val village: String?,
-    private val appContext: Context,
+    private val drafts: PostDrafts,
 ) : ViewModel() {
     data class State(
         val body: String = "",
         val photo: Uri? = null,
         val posting: Boolean = false,
+        /** Opened with something written earlier. */
+        val restored: Boolean = false,
         val error: String? = null,
         val done: Boolean = false,
     ) {
         val canPost get() = body.isNotBlank() && !posting
+        val hasSomething get() = body.isNotBlank() || photo != null
     }
 
-    private val _state = MutableStateFlow(State())
+    private val _state = MutableStateFlow(drafts.read().let { d -> if (d == null) State() else State(body = d.body, photo = d.photo, restored = true) })
     val state: StateFlow<State> = _state.asStateFlow()
+    private var saving: Job? = null
+    private var copying: Job? = null
 
-    fun onBody(v: String) { if (v.length <= MAX_POST) _state.update { it.copy(body = v, error = null) } }
-    fun onPhoto(uri: Uri?) { if (uri != null) _state.update { it.copy(photo = uri) } }
-    fun removePhoto() = _state.update { it.copy(photo = null) }
+    fun onBody(v: String) {
+        if (v.length > MAX_POST || _state.value.posting) return
+        _state.update { it.copy(body = v, error = null) }
+        saving?.cancel()
+        saving = viewModelScope.launch { delay(400); withContext(Dispatchers.IO) { save() } }
+    }
+
+    fun onPhoto(uri: Uri?) {
+        if (uri == null) return
+        _state.update { it.copy(photo = uri, error = null) }
+        // Copied even if the screen closes meanwhile, so the photo is still there next time.
+        copying = viewModelScope.launch {
+            withContext(NonCancellable) {
+                val kept = try { drafts.keep(uri) } catch (_: Exception) {
+                    _state.update { if (it.photo == uri) it.copy(photo = null, error = "That photo couldn't be opened. Please pick another one.") else it }
+                    return@withContext
+                }
+                _state.update { if (it.photo == uri) it.copy(photo = kept) else it }
+                withContext(Dispatchers.IO) { save() }
+            }
+        }
+    }
+
+    fun removePhoto() { _state.update { it.copy(photo = null) }; save() }
+
+    /** Throws the draft away and starts with an empty page. */
+    fun startOver() {
+        saving?.cancel()
+        _state.value = State()
+        drafts.clear()
+    }
+
+    private fun save() { val s = _state.value; if (!s.done) drafts.write(s.body, s.photo) }
+
+    override fun onCleared() = save()
 
     fun post() {
         val s = _state.value
@@ -100,9 +148,13 @@ class ComposePostViewModel(
         viewModelScope.launch {
             _state.update { it.copy(posting = true, error = null) }
             try {
-                val jpeg = s.photo?.let { ImageCompressor.compress(appContext, it, maxSide = 1080) }
-                repo.createPost(s.body, village, jpeg)
+                copying?.join()
+                val photo = _state.value.photo
+                if (s.photo != null && photo == null) { _state.update { it.copy(posting = false) }; return@launch }   // couldn't be opened; the reason is on screen
+                repo.createPost(s.body, village, photo?.let { drafts.jpeg(it) })
+                saving?.cancel()
                 _state.update { it.copy(done = true) }
+                drafts.clear()
             } catch (e: Exception) {
                 _state.update { it.copy(error = e.toUserMessage(), posting = false) }
             }
@@ -114,14 +166,21 @@ class ComposePostViewModel(
 fun ComposePostScreen(me: Profile, onClose: () -> Unit) {
     val container = appContainer()
     val vm: ComposePostViewModel = viewModel {
-        ComposePostViewModel(container.feedRepository, me.village, container.appContext)
+        ComposePostViewModel(container.feedRepository, me.village, container.postDrafts)
     }
     val s by vm.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    // Leaving keeps what was written; say so, so nobody thinks it was sent or lost.
+    val leave = {
+        if (s.hasSomething) Toast.makeText(context, "Saved as a draft", Toast.LENGTH_SHORT).show()
+        onClose()
+    }
     val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { vm.onPhoto(it) }
     val focus = remember { FocusRequester() }
 
     LaunchedEffect(s.done) { if (s.done) onClose() }
     LaunchedEffect(Unit) { focus.requestFocus() }
+    BackHandler(onBack = leave)
 
     Column(
         Modifier.fillMaxSize()
@@ -135,7 +194,7 @@ fun ComposePostScreen(me: Profile, onClose: () -> Unit) {
             Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TopBarButton(Icons.Rounded.Close, "Close", onClose, enabled = !s.posting)
+            TopBarButton(Icons.Rounded.Close, "Close", leave, enabled = !s.posting)
             Text("New post", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
             Button(
                 onClick = vm::post,
@@ -162,6 +221,14 @@ fun ComposePostScreen(me: Profile, onClose: () -> Unit) {
                     )
                 }
             }
+            if (s.restored && s.hasSomething) Row(
+                Modifier.fillMaxWidth().padding(top = 16.dp).clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)).padding(start = 16.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Your draft from last time", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                TextButton(onClick = vm::startOver, enabled = !s.posting) { Text("Start over") }
+            }
             Spacer(Modifier.height(16.dp))
 
             Box {
@@ -172,9 +239,15 @@ fun ComposePostScreen(me: Profile, onClose: () -> Unit) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                // A restored draft carries on from its end, not in front of its first word.
+                var text by remember { mutableStateOf(TextFieldValue(s.body, TextRange(s.body.length))) }
+                LaunchedEffect(s.body) { val now = vm.state.value.body; if (now != text.text) text = TextFieldValue(now, TextRange(now.length)) }
                 BasicTextField(
-                    value = s.body,
-                    onValueChange = vm::onBody,
+                    value = text,
+                    onValueChange = { new ->
+                        if (new.text != text.text) vm.onBody(new.text)
+                        if (vm.state.value.body == new.text) text = new   // too long, or being sent: stays as it was
+                    },
                     textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp).focusRequester(focus),

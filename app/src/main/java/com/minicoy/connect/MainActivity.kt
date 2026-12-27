@@ -43,7 +43,7 @@ class MainActivity : ComponentActivity() {
 
     private val appVm: AppViewModel by viewModels {
         viewModelFactory {
-            initializer { AppViewModel(container.authRepository, container.profileRepository, onSignedOut = { container.offlineCache.clear() }, beforeSignOut = { container.push.unregister() }) }
+            initializer { AppViewModel(container.authRepository, container.profileRepository, onSignedOut = { container.offlineCache.clear(); container.postDrafts.clear() }, beforeSignOut = { container.push.unregister() }, cache = container.offlineCache, whenInFront = { container.front.await() }) }
         } as ViewModelProvider.Factory
     }
 

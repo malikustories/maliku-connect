@@ -123,6 +123,8 @@ private fun weatherText(size: TextUnit, weight: FontWeight = FontWeight.Normal, 
     TextStyle(fontFamily = PlusJakarta, fontWeight = weight, fontSize = size, lineHeight = line, letterSpacing = spacing,
         shadow = androidx.compose.ui.graphics.Shadow(Color(0x660A2A55), Offset(0f, 2f), 9f))
 
+private val SkyShade = Color(0xFF0A2A55)
+
 private fun deg(v: Double) = "${v.roundToInt()}°"
 private fun hourLabel(iso: String) = runCatching {
     LocalDateTime.parse(iso).format(DateTimeFormatter.ofPattern("h a", Locale.ENGLISH))
@@ -283,19 +285,23 @@ private fun SkyCard(vm: WeatherViewModel, onOpen: () -> Unit, modifier: Modifier
             .clickable(role = Role.Button, onClick = onOpen),
     ) {
         SkyScene(sky, day, Modifier.fillMaxSize()) { surface ->
+            // A soft shade behind the words, so they read on sun glow and white cloud alike.
+            Box(Modifier.fillMaxSize().drawBehind {
+                drawRect(Brush.verticalGradient(0f to SkyShade.copy(alpha = 0.42f), 0.30f to SkyShade.copy(alpha = 0.24f), 0.62f to Color.Transparent))
+            })
             Column(Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(LineIcons.Pin, null, tint = Ink, modifier = Modifier.size(15.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("Minicoy", style = weatherText(14.sp, FontWeight.Medium), color = Ink, modifier = Modifier.weight(1f))
-                    Text(todayLabel(), style = weatherText(12.sp), color = Ink.copy(alpha = 0.78f))
+                    Text(todayLabel(), style = weatherText(13.sp, FontWeight.Medium), color = Ink)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
                     AnimatedTemperature(snap?.temp, 64.sp)
                     Column(Modifier.padding(start = 12.dp)) {
                         RiseText(cond, weatherText(17.sp, FontWeight.Medium), Ink, delayMillis = 60)
                         snap?.let {
-                            RiseText("H:${deg(it.hi)}  L:${deg(it.lo)}", weatherText(13.sp), Ink.copy(alpha = 0.78f), delayMillis = 120)
+                            RiseText("H:${deg(it.hi)}  L:${deg(it.lo)}", weatherText(13.sp, FontWeight.Medium), Ink, delayMillis = 120)
                         }
                     }
                 }

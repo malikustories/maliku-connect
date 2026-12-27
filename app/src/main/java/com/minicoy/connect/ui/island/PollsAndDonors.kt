@@ -29,7 +29,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Call
-import androidx.compose.material.icons.rounded.Chat
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.MoreVert
@@ -238,17 +237,23 @@ private fun CreatePollSheet(onDismiss: () -> Unit, onCreate: (String, List<Strin
 @Composable
 fun DonorsScreen(me: Profile, onBack: () -> Unit, onOpenUser: (String) -> Unit) {
     val repo = appContainer().islandRepository
+    val cache = appContainer().offlineCache
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
-    var donors by remember { mutableStateOf<List<BloodDonor>?>(null) }
-    var mine by remember { mutableStateOf<BloodDonor?>(null) }
+    // The last list seen shows at once: in an emergency there may be no internet, but calls still work.
+    var donors by remember { mutableStateOf(cache.read<List<BloodDonor>>("donors")) }
+    var mine by remember { mutableStateOf(donors?.firstOrNull { it.userId == me.id }) }
     var error by remember { mutableStateOf<String?>(null) }
     var group by remember { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf(false) }
     var refreshing by remember { mutableStateOf(false) }
     fun load() = scope.launch {
-        try { donors = repo.donors(); mine = repo.myDonorCard(); error = null } catch (e: Exception) { error = e.toUserMessage() }
+        try {
+            val fresh = repo.donors()
+            donors = fresh; mine = repo.myDonorCard(); error = null
+            cache.write("donors", fresh)
+        } catch (e: Exception) { error = e.toUserMessage() }
         refreshing = false
     }
     LaunchedEffect(Unit) { load() }
@@ -281,6 +286,7 @@ fun DonorsScreen(me: Profile, onBack: () -> Unit, onOpenUser: (String) -> Unit) 
                     }
                 }
                 val all = donors
+                if (all != null && error != null) item { com.minicoy.connect.ui.components.OfflineBanner(inset = 0.dp) }
                 when {
                     all == null && error == null -> item { SkeletonCards(3) }
                     all == null -> item { ErrorBanner(error) }
@@ -318,7 +324,10 @@ private fun DonorRow(d: BloodDonor, onCall: () -> Unit, onWhatsApp: () -> Unit, 
             Text(listOfNotNull(d.village, d.lastDonated?.let { "last gave ${it}" }).joinToString(" · ").ifEmpty { "Minicoy" }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             d.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 2) }
         }
-        FilledTonalIconButton(onClick = onWhatsApp) { Icon(Icons.Rounded.Chat, "WhatsApp ${d.profile?.fullName ?: ""}") }
+        Spacer(Modifier.width(8.dp))
+        FilledTonalIconButton(onClick = onWhatsApp) { Icon(androidx.compose.ui.res.painterResource(com.minicoy.connect.R.drawable.ic_whatsapp), "WhatsApp ${d.profile?.fullName ?: ""}", Modifier.size(24.dp)) }
+        // Room between the two, so nobody calls when they meant to write.
+        Spacer(Modifier.width(12.dp))
         FilledTonalIconButton(onClick = onCall) { Icon(Icons.Rounded.Call, "Call ${d.profile?.fullName ?: ""}") }
     }
 }

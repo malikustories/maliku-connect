@@ -3,7 +3,6 @@ package com.minicoy.connect.data
 import com.minicoy.connect.data.model.DirectoryEntry
 import com.minicoy.connect.data.model.DirectoryInput
 import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -26,7 +25,7 @@ class DirectoryRepository(private val supabase: SupabaseClient) {
     private val _changes = MutableSharedFlow<DirectoryChange>(extraBufferCapacity = 16)
     val changes: SharedFlow<DirectoryChange> = _changes.asSharedFlow()
 
-    private val table get() = supabase.postgrest.from("directory_entries")
+    private val table get() = supabase.signedInDb.from("directory_entries")
 
     suspend fun all(): List<DirectoryEntry> = table.select(COLUMNS) {
         order("verified", Order.DESCENDING)

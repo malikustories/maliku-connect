@@ -283,7 +283,8 @@ private fun layoutFor(w: Float, h: Float): SceneLayout {
         sun = Offset(296f * u, 74f * u), sunR = 40f * u,
         moon = Offset(296f * u, 74f * u), moonR = 30f * u,
         c1 = CloudSpot(-50f * u, 112f * u, 230f * u, 11f, false, -60f * u, false),
-        c2 = CloudSpot(206f * u, 40f * u, 170f * u, 14f, true, 60f * u, false),
+        // Kept clear of the date above it and the weather in words to its left.
+        c2 = CloudSpot(282f * u, 54f * u, 150f * u, 14f, true, 60f * u, false),
         c3 = CloudSpot(236f * u, 126f * u, 150f * u, 12f, false, 60f * u, true),
         tall = false,
     )

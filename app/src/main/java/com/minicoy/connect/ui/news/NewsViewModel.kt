@@ -10,6 +10,7 @@ import com.minicoy.connect.data.toUserMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -76,16 +77,19 @@ class NewsViewModel(private val repo: AnnouncementRepository, private val cache:
             _state.update { it.copy(initialLoading = initial && it.isEmpty, refreshing = !initial && showSpinner, error = null) }
             try {
                 val cat = _state.value.category
-                val pinned = async { repo.pinned(cat?.key) }
-                val upcoming = async { if (_state.value.showUpcoming) repo.upcomingEvents() else emptyList() }
-                val latest = async { repo.page(cat?.key, before = null) }
-                val page = latest.await()
+                // In a scope of its own, so losing the signal ends in the message below and not in a crash.
+                val fresh = coroutineScope {
+                    val pinned = async { repo.pinned(cat?.key) }
+                    val upcoming = async { if (_state.value.showUpcoming) repo.upcomingEvents() else emptyList() }
+                    val latest = async { repo.page(cat?.key, before = null) }
+                    NewsSnapshot(pinned.await(), upcoming.await(), latest.await())
+                }
                 _state.update {
                     it.copy(
-                        pinned = pinned.await(),
-                        upcoming = upcoming.await(),
-                        latest = page,
-                        endReached = page.size < AnnouncementRepository.PAGE_SIZE,
+                        pinned = fresh.pinned,
+                        upcoming = fresh.upcoming,
+                        latest = fresh.latest,
+                        endReached = fresh.latest.size < AnnouncementRepository.PAGE_SIZE,
                     )
                 }
                 _state.value.let { s -> if (s.category == null) cache.write(CACHE_KEY, NewsSnapshot(s.pinned, s.upcoming, s.latest)) }

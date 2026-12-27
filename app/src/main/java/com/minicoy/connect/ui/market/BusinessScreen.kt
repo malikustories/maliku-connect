@@ -113,7 +113,7 @@ fun BusinessScreen(
     onOpenOwner: (String) -> Unit,
 ) {
     val container = appContainer()
-    val vm: BusinessViewModel = viewModel(key = "biz-$businessId") { BusinessViewModel(businessId, container.marketRepository) }
+    val vm: BusinessViewModel = viewModel(key = "biz-$businessId") { BusinessViewModel(businessId, container.marketRepository, container.offlineCache) }
     val s by vm.state.collectAsStateWithLifecycle()
     // Reload when the person comes back to the app (e.g. after approval), but not on first show: init already loaded.
     var resumedOnce by remember { mutableStateOf(false) }
@@ -160,6 +160,7 @@ fun BusinessScreen(
                             }
                         }
                     }
+                    if (s.offline) item("offline") { com.minicoy.connect.ui.components.OfflineBanner(Modifier.padding(top = 12.dp)) }
                     // ---------------------------------------------------------- about
                     item("about") {
                         Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

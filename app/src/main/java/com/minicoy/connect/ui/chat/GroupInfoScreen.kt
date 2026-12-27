@@ -72,6 +72,7 @@ import com.minicoy.connect.ui.components.islandCard
 import com.minicoy.connect.ui.motion.SkeletonCards
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -106,10 +107,12 @@ class GroupInfoViewModel(private val id: String, private val repo: ChatRepositor
     fun load() {
         viewModelScope.launch {
             try {
-                val i = async { repo.conversation(id) }
-                val m = async { repo.memberRows(id) }
-                val info = i.await()
-                val members = m.await()
+                // In a scope of its own, so losing the signal ends in the message below and not in a crash.
+                val (info, members) = coroutineScope {
+                    val i = async { repo.conversation(id) }
+                    val m = async { repo.memberRows(id) }
+                    i.await() to m.await()
+                }
                 if (info == null || members.none { it.userId == myId }) { _state.update { it.copy(gone = true) }; return@launch }
                 _state.update {
                     it.copy(info = info, members = members.sortedWith(compareBy<MemberRow>({ r -> r.userId != myId }, { r -> r.role != "admin" }, { r -> r.profile?.fullName?.lowercase() })))
