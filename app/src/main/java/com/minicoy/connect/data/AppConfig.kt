@@ -28,6 +28,7 @@ data class AppConfig(
     @SerialName("banner_link") val bannerLink: String? = null,
     @SerialName("maintenance_message") val maintenanceMessage: String? = null,
     val features: JsonObject = JsonObject(emptyMap()),
+    val design: kotlinx.serialization.json.JsonElement? = null,
 ) {
     val mustUpdate: Boolean get() = BuildConfig.VERSION_CODE < minVersionCode
     val updateAvailable: Boolean get() = BuildConfig.VERSION_CODE < latestVersionCode && apkUrl.isNotBlank()
@@ -40,6 +41,23 @@ class AppConfigStore(context: Context, private val supabase: SupabaseClient) {
     private val prefs = context.getSharedPreferences("app_config", Context.MODE_PRIVATE)
     private val _config = MutableStateFlow(AppConfig())
     val config: StateFlow<AppConfig> = _config.asStateFlow()
+
+    /** How the app looks, set on the server and kept on this phone so it also holds with no signal. */
+    private val _design = MutableStateFlow(readDesign(prefs.getString("design", null)))
+    val design: StateFlow<AppDesign> = _design.asStateFlow()
+
+    init { com.minicoy.connect.ui.theme.VillageThemes.use(_design.value.villages) }
+
+    private fun readDesign(text: String?): AppDesign = runCatching {
+        AppDesign.read(kotlinx.serialization.json.Json.parseToJsonElement(text ?: "{}") as JsonObject)
+    }.getOrDefault(AppDesign())
+
+    private fun useDesign(json: kotlinx.serialization.json.JsonElement?) {
+        val text = (json ?: return).toString()
+        prefs.edit().putString("design", text).apply()
+        _design.value = readDesign(text)
+        com.minicoy.connect.ui.theme.VillageThemes.use(_design.value.villages)
+    }
 
     private val _dismissed = MutableStateFlow(prefs.getInt("dismissed_version", 0))
     /** The newest version the user tapped "Later" on, so the notice doesn't nag every launch. */
@@ -68,7 +86,7 @@ class AppConfigStore(context: Context, private val supabase: SupabaseClient) {
         ping()
         runCatching {
             supabase.postgrest.from("app_config").select { filter { eq("id", 1) } }.decodeSingle<AppConfig>()
-        }.onSuccess { _config.value = it }
+        }.onSuccess { _config.value = it; useDesign(it.design) }
     }
 
     fun dismiss(versionCode: Int) {

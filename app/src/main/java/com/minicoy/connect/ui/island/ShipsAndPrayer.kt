@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -111,7 +112,9 @@ fun ShipsScreen(onBack: () -> Unit) {
         refreshing = false
     }
     LaunchedEffect(Unit) { load() }
-    val open: (ShipUpdate) -> Unit = { u -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, u.link.toUri())) } }
+    val openLink: (String) -> Unit = { link -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, link.toUri())) } }
+    val open: (ShipUpdate) -> Unit = { u -> u.link?.let(openLink) }
+    var photo by remember { mutableStateOf<com.minicoy.connect.data.ShipFile?>(null) }
 
     SubScreen("Ships", onBack) {
         PullToRefreshBox(isRefreshing = refreshing, onRefresh = { refreshing = true; load() }, modifier = Modifier.fillMaxSize()) {
@@ -123,7 +126,7 @@ fun ShipsScreen(onBack: () -> Unit) {
                     ) {
                         Icon(Icons.Rounded.Info, null, tint = MaterialTheme.colorScheme.error)
                         Spacer(Modifier.width(12.dp))
-                        Text("Source: LakShip (unofficial). Confirm times at the port.", style = MaterialTheme.typography.bodyMedium)
+                        Text(if (updates?.any { it.own } == true) "From LakShip (unofficial) and the Minicoy Connect team. Confirm times at the port." else "Source: LakShip (unofficial). Confirm times at the port.", style = MaterialTheme.typography.bodyMedium)
                     }
                 }
                 val all = updates
@@ -141,7 +144,7 @@ fun ShipsScreen(onBack: () -> Unit) {
                         Column(Modifier.weight(1f)) {
                             Text("Latest schedule PDF", style = MaterialTheme.typography.titleMedium)
                             Text(latestSchedule.docTitle ?: "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
-                            Text("Posted ${timeAgo(latestSchedule.postedAt)} · opens in Telegram", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                            Text("Posted ${timeAgo(latestSchedule.postedAt)} · ${if (latestSchedule.own) "tap to open" else "opens in Telegram"}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                         }
                         Icon(Icons.AutoMirrored.Rounded.OpenInNew, "Open", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -157,16 +160,17 @@ fun ShipsScreen(onBack: () -> Unit) {
                     else -> {
                         val shown = when (filter) { 1 -> all.filter { it.mentionsMinicoy }; 2 -> all.filter { it.isSchedule }; else -> all }
                         if (shown.isEmpty()) item { EmptyState("Nothing yet", "Posts about Minicoy from the last 30 days show here, checked every 10 minutes.", thing = com.minicoy.connect.ui.three.Thing.Boat, icon = LineIcons.Waves) }
-                        items(shown, key = { it.id }) { u -> ShipCard(u) { open(u) } }
+                        items(shown, key = { it.id }) { u -> ShipCard(u, onLink = openLink, onPhoto = { photo = it }) }
                     }
                 }
             }
         }
     }
+    photo?.let { f -> com.minicoy.connect.ui.chat.ImageViewer(f.url, "", mediaUrl = { it }, onDismiss = { photo = null }) }
 }
 
 @Composable
-private fun ShipCard(u: ShipUpdate, onOpen: () -> Unit) {
+private fun ShipCard(u: ShipUpdate, onLink: (String) -> Unit, onPhoto: (com.minicoy.connect.data.ShipFile) -> Unit) {
     val time = runCatching { OffsetDateTime.parse(u.postedAt).atZoneSameInstant(PrayerCalculator.ZONE).format(DateTimeFormatter.ofPattern("EEE d MMM, h:mm a")) }.getOrDefault("")
     Column(
         Modifier.fillMaxWidth().islandCard(elevation = 6.dp).background(MaterialTheme.colorScheme.surface).padding(16.dp),
@@ -176,7 +180,8 @@ private fun ShipCard(u: ShipUpdate, onOpen: () -> Unit) {
             Text(time, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
             Text(timeAgo(u.postedAt), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        u.docTitle?.let {
+        if (u.own) Text("Posted by the Minicoy Connect team", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        u.docTitle?.takeIf { !u.own }?.let {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Description, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
@@ -185,10 +190,28 @@ private fun ShipCard(u: ShipUpdate, onOpen: () -> Unit) {
         }
         if (u.body.isNotBlank()) com.minicoy.connect.ui.components.DragOutText(
             // Telegram posts use long ------ rules that wrap into a stray "--" line on phones: shorten them.
-            u.body.replace("*", "").replace(Regex("[-=_]{8,}"), "──────────"), MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+            u.body.replace("*", "").replace(Regex("[-=_]{8,}"), "──────────"), if (u.own) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
             lines = 8,
         )
-        TextButton(onClick = onOpen, contentPadding = PaddingValues(0.dp)) { Text(if (u.docTitle != null) "Open PDF in Telegram" else "View on Telegram") }
+        u.photos.forEach { f ->
+            coil3.compose.AsyncImage(f.url, "Photo", contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
+                    .clickable(onClickLabel = "See the whole photo") { onPhoto(f) })
+        }
+        u.pdfs.forEach { f ->
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
+                    .clickable(onClickLabel = "Open PDF") { onLink(f.url) }.padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.Description, null, tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(12.dp))
+                Text(f.name.ifBlank { "Document" }, style = MaterialTheme.typography.titleSmall, maxLines = 2, modifier = Modifier.weight(1f))
+                Spacer(Modifier.width(8.dp))
+                Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+            }
+        }
+        if (!u.own) TextButton(onClick = { u.link?.let(onLink) }, contentPadding = PaddingValues(0.dp)) { Text(if (u.docTitle != null) "Open PDF in Telegram" else "View on Telegram") }
     }
 }
 

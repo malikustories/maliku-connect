@@ -65,8 +65,10 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) { handleAuthLink(intent); handlePushTap(intent) }
         val playIntro = savedInstanceState == null
         // The eleven roofs of the 3D island carry the eleven villages' colours.
-        com.minicoy.connect.ui.three.setIslandRoofs(com.minicoy.connect.ui.theme.VillageThemes.all.values.map { it.primary })
+        val settings = container.appConfig  // opened first, so the saved design is in place before anything is drawn
         setContent {
+            val design by settings.design.collectAsStateWithLifecycle()
+            androidx.compose.runtime.remember(design.villages) { com.minicoy.connect.ui.three.setIslandRoofs(com.minicoy.connect.ui.theme.VillageThemes.all.values.map { it.primary }) }
             val mode by container.appearance.mode.collectAsStateWithLifecycle()
             val dark = when (mode) {
                 Appearance.System -> isSystemInDarkTheme()
@@ -104,7 +106,7 @@ class MainActivity : ComponentActivity() {
                     else -> null
                 }
                 val villageTheme = if (useVillage) com.minicoy.connect.ui.theme.VillageThemes.of(myVillage) else null
-                MinicoyTheme(dark, accent, villageTheme) {
+                MinicoyTheme(dark, accent, villageTheme, (if (dark) design.night else design.day)?.let { androidx.compose.ui.graphics.Color(it) }) {
                     ProvideIdleClock {
                         // Surface sets the default text/icon colour for every screen (black text in dark mode otherwise).
                         androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {

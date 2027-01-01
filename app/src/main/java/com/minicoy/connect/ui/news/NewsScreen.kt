@@ -88,7 +88,7 @@ fun NewsScreen(
                 item(key = "header") {
                     Column {
                         Spacer(Modifier.height(16.dp))
-                        WaveHeader("Island", subtitle = "News, events, ship times and notices")
+                        WaveHeader(com.minicoy.connect.ui.design.designWord("island_title", "Island"), subtitle = com.minicoy.connect.ui.design.designWord("island_text", "News, events, ship times and notices"))
                         Spacer(Modifier.height(16.dp))
                         islandTop()
                         Spacer(Modifier.height(20.dp))

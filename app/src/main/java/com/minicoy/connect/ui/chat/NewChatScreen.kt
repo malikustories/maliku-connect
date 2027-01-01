@@ -78,7 +78,6 @@ enum class PickerMode { Direct, Group, AddToGroup }
 class NewChatViewModel(
     mode: PickerMode,
     private val addTo: String?,
-    private val myVillage: String?,
     private val repo: ChatRepository,
 ) : ViewModel() {
     data class State(
@@ -107,7 +106,7 @@ class NewChatViewModel(
             _state.map { it.query.trim() }.distinctUntilChanged().debounce(300).collectLatest { q ->
                 _state.update { it.copy(searching = true) }
                 try {
-                    val people = repo.searchPeople(q, if (q.isEmpty()) myVillage else null)
+                    val people = repo.searchPeople(q)
                     _state.update { it.copy(people = people, error = null) }
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
@@ -169,7 +168,7 @@ fun NewChatScreen(
     onClose: () -> Unit,
 ) {
     val container = appContainer()
-    val vm: NewChatViewModel = viewModel { NewChatViewModel(mode, addTo, myVillage, container.chatRepository) }
+    val vm: NewChatViewModel = viewModel { NewChatViewModel(mode, addTo, container.chatRepository) }
     val s by vm.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(s.openChat) { s.openChat?.let(onOpenChat) }
@@ -262,7 +261,7 @@ fun NewChatScreen(
                     when {
                         s.query.isNotBlank() -> "Results"
                         myVillage != null -> "People in $myVillage"
-                        else -> "People"
+                        else -> "People you follow or who follow you"
                     },
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -275,7 +274,8 @@ fun NewChatScreen(
                 }
                 s.people.isEmpty() -> item(key = "none") {
                     Text(
-                        if (s.query.isBlank()) "Nobody from your village has joined yet. Search for anyone by name."
+                        if (myVillage == null && s.query.trim().trimStart('@').length < 3) "Type at least 3 letters of someone's name or username to find them."
+                        else if (s.query.isBlank()) "Nobody from your village has joined yet. Search for anyone by name."
                         else "No one called \"${s.query.trim()}\" yet. Invite them to join Minicoy Connect!",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

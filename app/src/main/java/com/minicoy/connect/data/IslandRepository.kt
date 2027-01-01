@@ -8,6 +8,12 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
+/** A photo or PDF on a ship update the owner posted by hand. */
+@Serializable
+data class ShipFile(val path: String, val name: String = "", val kind: String = "image") {
+    val url: String get() = com.minicoy.connect.BuildConfig.SUPABASE_URL.trimEnd('/') + "/storage/v1/object/public/ships/" + path
+}
+
 @Serializable
 data class ShipUpdate(
     val id: Long,
@@ -16,9 +22,16 @@ data class ShipUpdate(
     @SerialName("doc_title") val docTitle: String? = null,
     @SerialName("is_schedule") val isSchedule: Boolean = false,
     @SerialName("mentions_minicoy") val mentionsMinicoy: Boolean = false,
+    val source: String = "lakship",
+    val files: List<ShipFile> = emptyList(),
 ) {
-    /** Opens the post in Telegram (or the browser), where the PDF can be downloaded. */
-    val link: String get() = "https://t.me/lakport/$id"
+    /** Posted from the app's own team, not copied from Telegram. */
+    val own: Boolean get() = source == "owner"
+    val photos: List<ShipFile> get() = files.filter { it.kind == "image" }
+    val pdfs: List<ShipFile> get() = files.filter { it.kind == "pdf" }
+
+    /** The team's own PDF, or the post in Telegram (or the browser), where its PDF can be downloaded. */
+    val link: String? get() = if (own) pdfs.firstOrNull()?.url else "https://t.me/lakport/$id"
 }
 
 @Serializable

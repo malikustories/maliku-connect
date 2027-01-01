@@ -3,6 +3,8 @@ package com.minicoy.connect
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -18,6 +20,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.test.core.app.ApplicationProvider
@@ -109,6 +112,41 @@ class Screens {
     @Test fun homeNight() { show(true, "Aloodi", 0) { Feed() }; run(1700); shoot("real-home-night") }
     @Test fun profile() { show(false, "Kudehi", 4) { com.minicoy.connect.ui.social.MyProfileTab(me, {}, {}, {}, {}, { _, _ -> }, {}) }; run(1700); shoot("real-profile") }
     @Test fun settings() { show(false, "Sedivalu", null) { com.minicoy.connect.ui.social.SettingsScreen(me, {}, {}, {}, {}, {}) }; run(1200); shoot("real-settings") }
+    // Kendiparty flies a white flag, so every place that shows a village's colours is drawn once for it.
+    private val kendi = VillageThemes.of("Kendiparty")!!
+    private fun kendiFeed() = OfflineCache(ApplicationProvider.getApplicationContext()).write("feed", listOf(
+        FeedPost("p1", "a", "Cricket at the ground this evening. Everyone is welcome.", village = "Kendiparty", createdAt = "2026-12-22T05:00:00Z", authorName = "Sample Person", authorUsername = "sample_one", likeCount = 24, commentCount = 6),
+        FeedPost("p2", "b", "Fresh yellowfin at the north jetty this morning.", village = "Aoumagu", createdAt = "2026-12-22T03:00:00Z", authorName = "Another Sample", authorUsername = "sample_two", likeCount = 9, commentCount = 2),
+    ))
+    @Test fun kendiHome() { kendiFeed(); show(false, "Kendiparty", 0) { Feed() }; run(1700); shoot("kendi-home") }
+    /** Settings as the server would send them, saved on the phone before the app opens. */
+    private fun designed(json: String) { app.getSharedPreferences("app_config", 0).edit().putString("design", json).commit(); app.container.appConfig }
+    @Composable private fun DesignedFeed() {
+        val c = app.container; val vm: FeedViewModel = viewModel { FeedViewModel(c.feedRepository, c.offlineCache) }; val weather: WeatherViewModel = viewModel { WeatherViewModel(c.weatherRepository) }
+        FeedScreen(vm, me, {}, {}, weather = { com.minicoy.connect.ui.design.HomeSections(com.minicoy.connect.ui.design.appDesign()) { when (it) { "weather" -> WeatherHero(weather, {}); "prayer" -> com.minicoy.connect.ui.island.NextPrayerLine({}) } } })
+    }
+    @Test fun designEid() { designed("""{"words":{"home_title":"Eid in Maliku"},"greeting":{"text":"Eid Mubarak to every family in Maliku","colour":"#0E6B4F","motif":"moon"},"home":{"order":["greeting","prayer","weather"]}}""")
+        show(false, null, 0) { DesignedFeed() }; run(1700); shoot("design-eid") }
+    @Test fun designFlag() { designed("""{"villages":{"Aloodi":{"primary":"#6A1B9A","secondary":"#FFFFFF","tertiary":"#38006B"}},"greeting":{"text":"Happy Republic Day","colour":"#F4F6FB","motif":"flag"},"picture":{"url":"https://example.invalid/a.jpg","title":"Boat race on Friday","text":"South jetty, 5 pm"},"home":{"hidden":["weather"]}}""")
+        show(true, null, 0) { DesignedFeed() }; run(1700); shoot("design-flag") }
+    @Test fun designBroken() { designed("not json at all"); show(false, null, 0) { DesignedFeed() }; run(1700); shoot("design-broken") }
+    @Test fun ownShips() {
+        val now = java.time.OffsetDateTime.now()
+        OfflineCache(ApplicationProvider.getApplicationContext()).write("ships", listOf(
+            com.minicoy.connect.data.ShipUpdate(-2, now.minusMinutes(5).toString(), "The sailing to Kochi has moved to tomorrow, 9 am. Please be at the jetty by 7:30.", "Schedule January.pdf", true, true, "owner",
+                listOf(com.minicoy.connect.data.ShipFile("a.pdf", "Schedule January.pdf", "pdf"), com.minicoy.connect.data.ShipFile("b.jpg", "Photo", "image"))),
+            com.minicoy.connect.data.ShipUpdate(106875, now.minusHours(3).toString(), "Sample ship departed from Minicoy to Kochi", null, false, true),
+        ))
+        show(false, "Kudehi", null) { com.minicoy.connect.ui.island.ShipsScreen {} }; run(1700); shoot("own-ships") }
+    @Test fun kendiNight() { kendiFeed(); show(true, "Kendiparty", 0) { Feed() }; run(1700); shoot("kendi-night") }
+    @Test fun kendiProfile() { show(false, "Kendiparty", 4) { com.minicoy.connect.ui.social.MyProfileTab(me.copy(village = "Kendiparty"), {}, {}, {}, {}, { _, _ -> }, {}) }; run(1700); shoot("kendi-profile") }
+    @Test fun kendiParts() { show(false, "Kendiparty", null) { androidx.compose.foundation.layout.Column(Modifier.padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) {
+        com.minicoy.connect.ui.theme.VillageEmblem(kendi, 120.dp)
+        com.minicoy.connect.ui.theme.VillageBackdrop(kendi, Modifier.fillMaxWidth().height(96.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp)), emblemSize = 84.dp, corner = 24.dp) { androidx.compose.material3.Text("Kendiparty", Modifier.padding(24.dp), color = kendi.onGradient) }
+        com.minicoy.connect.ui.components.Button(onClick = {}) { androidx.compose.material3.Text("A button") }
+        com.minicoy.connect.ui.social.VillageColoursRow("Kendiparty")
+        com.minicoy.connect.ui.feed.PostCard(FeedPost("p1", "a", "Cricket at the ground this evening.", village = "Kendiparty", createdAt = "2026-12-22T05:00:00Z", authorName = "Sample Person", likeCount = 24, commentCount = 6, likedByMe = true), false, {}, {}, {}, {})
+    } }; run(1500); shoot("kendi-parts") }
     @Test fun help() { show(true, null, null) { com.minicoy.connect.ui.social.HelpScreen {} }; run(1200); rule.onAllNodesWithContentDescription("Pull to read", useUnmergedTree = true).onFirst().performClick(); run(900); shoot("real-help") }
     @Test fun prayer() { show(false, null, null) { com.minicoy.connect.ui.island.PrayerScreen {} }; run(1200); shoot("real-prayer") }
     @Test fun login() { show(false, null, null) { com.minicoy.connect.ui.auth.AuthFlow() }; run(3600); shoot("real-login"); rule.onAllNodesWithText("I already have an account", useUnmergedTree = true).onFirst().performClick(); run(1800); shoot("real-login-form") }

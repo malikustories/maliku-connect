@@ -93,7 +93,7 @@ fun DirectoryScreen(
             ) {
                 item(key = "header") {
                     Spacer(Modifier.height(16.dp))
-                    WaveHeader("Market", subtitle = "Shops, services and people on Maliku", thing = com.minicoy.connect.ui.three.Thing.Shop)
+                    WaveHeader(com.minicoy.connect.ui.design.designWord("market_title", "Market"), subtitle = com.minicoy.connect.ui.design.designWord("market_text", "Shops, services and people on Maliku"), thing = com.minicoy.connect.ui.three.Thing.Shop)
                     Spacer(Modifier.height(16.dp))
                     marketTop()
                     Column(Modifier.padding(horizontal = 24.dp)) {

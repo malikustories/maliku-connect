@@ -321,7 +321,7 @@ fun BirthdaysStrip(
                     Box(Modifier.fillMaxWidth().height(64.dp)) {
                         if (vt != null) com.minicoy.connect.ui.theme.VillageBackdrop(vt, Modifier.fillMaxWidth().height(64.dp), emblemSize = 56.dp, minis = false)
                         else Box(Modifier.fillMaxWidth().height(64.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)))
-                        Icon(androidx.compose.material.icons.Icons.Rounded.Cake, null, tint = Color.White, modifier = Modifier.align(Alignment.Center).size(30.dp))
+                        Icon(androidx.compose.material.icons.Icons.Rounded.Cake, null, tint = if (vt?.flagSymbol != null) vt.onGradient else Color.White, modifier = Modifier.align(Alignment.Center).size(30.dp))
                     }
                     Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Avatar(p.avatarUrl, p.fullName, 48.dp)

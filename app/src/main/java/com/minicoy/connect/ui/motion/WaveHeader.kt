@@ -58,7 +58,7 @@ fun WaveHeader(
     Box(modifier.padding(horizontal = 16.dp).fillMaxWidth().cardIn()) {
         val card = Modifier.padding(top = 22.dp).fillMaxWidth().height(cardHeight)
             .shadow(20.dp, shape, ambientColor = glow.copy(alpha = 0.45f), spotColor = glow.copy(alpha = 0.55f)).clip(shape)
-        if (village != null) VillageBackdrop(village, card, emblemSize = 128.dp, minis = false, emblemAt = BiasAlignment(0.10f, 0.1f), emblemAlpha = 0.17f)
+        if (village != null) VillageBackdrop(village, card, emblemSize = 128.dp, minis = false, emblemAt = BiasAlignment(0.10f, 0.1f), emblemAlpha = 0.17f, corner = 34.dp)
         else Box(card.drawBehind {
             drawRect(Brush.linearGradient(listOf(if (dark) Color(0xFF0A3A52) else Color(0xFF0B6E8C), if (dark) Color(0xFF0B5A66) else lerp(primary, Color(0xFF35C6C9), 0.55f)), Offset.Zero, Offset(size.width, size.height)))
             drawCircle(Brush.radialGradient(listOf(SunGold.copy(alpha = if (dark) 0.18f else 0.55f), Color.Transparent), Offset(size.width * 0.86f, 0f), size.width * 0.5f), size.width * 0.5f, Offset(size.width * 0.86f, 0f))

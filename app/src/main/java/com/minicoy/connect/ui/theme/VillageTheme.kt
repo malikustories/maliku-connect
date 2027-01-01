@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -43,12 +44,16 @@ data class VillageTheme(
     val secondary: Color,
     val tertiary: Color,
     val symbol: VillageSymbol,
+    /** The symbol's own colour, where it isn't the primary. The village then flies a flag: this symbol on the secondary, edged in the primary. */
+    val flagSymbol: Color? = null,
 ) {
+    val symbolColor: Color get() = flagSymbol ?: primary
+
     /** The two colours mixed: a gradient from the primary into the secondary. */
-    val gradient: List<Color> get() = listOf(primary, lerp(primary, secondary, 0.45f), lerp(primary, secondary, 0.8f))
+    val gradient: List<Color> get() = if (flagSymbol != null) listOf(secondary, lerp(secondary, primary, 0.03f), lerp(secondary, primary, 0.12f)) else listOf(primary, lerp(primary, secondary, 0.45f), lerp(primary, secondary, 0.8f))
 
     /** Text on the gradient: dark on light mixes (yellow, white, lime), white on the rest. */
-    val onGradient: Color get() = if (lerp(primary, secondary, 0.4f).luminance() > 0.55f) Color(0xFF111A22) else Color.White
+    val onGradient: Color get() = if (flagSymbol != null) primary else if (lerp(primary, secondary, 0.4f).luminance() > 0.55f) Color(0xFF111A22) else Color.White
 
     /**
      * The primary as an app accent (buttons, links), readable in each theme. On light pages a pale
@@ -56,6 +61,7 @@ data class VillageTheme(
      * than muddy; on dark pages it lifts towards white.
      */
     fun accent(dark: Boolean): Color {
+        if (dark && flagSymbol != null) return Color(0xFFAFC0F5)  // navy lifted towards white is a dull grey
         val bg = if (dark) Color(0xFF06111B) else Color.White
         val rich = when {
             dark -> Color.White
@@ -76,11 +82,23 @@ data class VillageTheme(
 }
 
 object VillageThemes {
+    /** Colours changed on the server, over the built-in ones. */
+    private var changed by androidx.compose.runtime.mutableStateOf<Map<String, VillageTheme>>(emptyMap())
+
+    fun use(colours: Map<String, com.minicoy.connect.data.VillageColours>) {
+        changed = colours.mapNotNull { (name, c) ->
+            builtIn[name]?.copy(primary = Color(c.primary), secondary = Color(c.secondary), tertiary = Color(c.tertiary), flagSymbol = c.symbol?.let { Color(it) })
+        }.associateBy { it.village }
+    }
+
+    val all: Map<String, VillageTheme> get() = builtIn + changed
+
     private val white = Color(0xFFFFFFFF)
     private val black = Color(0xFF151515)
 
-    val all: Map<String, VillageTheme> = listOf(
-        VillageTheme("Kendiparty", Color(0xFFD7263D), white, Color(0xFF8E1B2A), VillageSymbol.RedCircle),
+    private val builtIn: Map<String, VillageTheme> = listOf(
+        // Kendiparty: a red circle on a white flag with a navy blue border.
+        VillageTheme("Kendiparty", Color(0xFF14285A), white, Color(0xFFB81F33), VillageSymbol.RedCircle, flagSymbol = Color(0xFFD7263D)),
         VillageTheme("Falessery", Color(0xFFC8102E), black, Color(0xFFFF6B6B), VillageSymbol.Arrow),
         VillageTheme("Kudehi", Color(0xFF5DADE2), white, Color(0xFF1B6FA8), VillageSymbol.Sparrow),
         VillageTheme("Funhilol", Color(0xFFF4C542), Color(0xFF8E9196), white, VillageSymbol.Elephant),
@@ -94,7 +112,7 @@ object VillageThemes {
         VillageTheme("Bada", Color(0xFFE85A9B), black, Color(0xFFA3286A), VillageSymbol.Star),
     ).associateBy { it.village }
 
-    fun of(village: String?): VillageTheme? = village?.let { all[it] }
+    fun of(village: String?): VillageTheme? = village?.let { changed[it] ?: builtIn[it] }
 }
 
 /** The village theme in force for the signed-in member (null: app colour, or no village). */
@@ -123,7 +141,7 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.drawVillageEmblem(theme: Vi
     val k = size.minDimension / 100f
     val dx = (size.width - 100f * k) / 2f; val dy = (size.height - 100f * k) / 2f
     withTransform({ translate(dx, dy); scale(k, k, Offset.Zero) }) {
-        val ink = tint ?: theme.primary
+        val ink = tint ?: theme.symbolColor
         if (badge && tint == null) {
             drawCircle(theme.primary, 48f, Offset(50f, 50f))
             drawCircle(theme.secondary, 44f, Offset(50f, 50f))
@@ -265,7 +283,7 @@ fun VillageEmblem(
  * emblem moving large in the background. Content sits on top.
  */
 @Composable
-fun VillageBackdrop(theme: VillageTheme, modifier: Modifier = Modifier, emblemSize: Dp = 120.dp, minis: Boolean = true, emblemAt: Alignment = Alignment.CenterEnd, emblemAlpha: Float = 0.30f, content: @Composable BoxScope.() -> Unit = {}) {
+fun VillageBackdrop(theme: VillageTheme, modifier: Modifier = Modifier, emblemSize: Dp = 120.dp, minis: Boolean = true, emblemAt: Alignment = Alignment.CenterEnd, emblemAlpha: Float = 0.30f, corner: Dp = 0.dp, content: @Composable BoxScope.() -> Unit = {}) {
     val time = rememberSceneTime()
     androidx.compose.foundation.layout.BoxWithConstraints(
         modifier.clipToBounds().drawBehind {
@@ -273,17 +291,24 @@ fun VillageBackdrop(theme: VillageTheme, modifier: Modifier = Modifier, emblemSi
             // Soft tertiary glow that slowly circles.
             val t = time.value
             val c = Offset(size.width * (0.5f + 0.3f * cos(t * 0.25f)), size.height * (0.5f + 0.3f * sin(t * 0.25f)))
-            drawCircle(Brush.radialGradient(listOf(theme.tertiary.copy(alpha = 0.28f), Color.Transparent), c, size.minDimension * 0.8f), size.minDimension * 0.8f, c)
+            drawCircle(Brush.radialGradient(listOf(theme.tertiary.copy(alpha = if (theme.flagSymbol != null) 0.05f else 0.28f), Color.Transparent), c, size.minDimension * 0.8f), size.minDimension * 0.8f, c)
             // Fine ripple rings, like the lagoon.
             repeat(2) { k ->
                 val p = ((t * 0.18f + k * 0.5f) % 1f)
                 drawCircle(Color.White.copy(alpha = 0.14f * (1f - p)), radius = size.maxDimension * (0.15f + 0.6f * p),
                     center = Offset(size.width * 0.82f, size.height * 0.4f), style = Stroke(1.5.dp.toPx()))
             }
+            // A white flag needs its border: all the way round a card, or along the foot of a strip.
+            if (theme.flagSymbol != null) {
+                val w = 3.dp.toPx()
+                if (corner > 0.dp) drawRoundRect(theme.primary, Offset(w / 2, w / 2), androidx.compose.ui.geometry.Size(size.width - w, size.height - w),
+                    androidx.compose.ui.geometry.CornerRadius(corner.toPx() - w / 2), style = Stroke(w))
+                else drawRect(theme.primary, Offset(0f, size.height - w), androidx.compose.ui.geometry.Size(size.width, w))
+            }
         },
     ) {
-        VillageEmblem(theme, emblemSize, Modifier.align(emblemAt).graphicsLayer { alpha = emblemAlpha; if (emblemAt == Alignment.CenterEnd) translationX = emblemSize.toPx() * 0.15f },
-            badge = false, tint = theme.onGradient)
+        VillageEmblem(theme, emblemSize, Modifier.align(emblemAt).graphicsLayer { alpha = if (theme.flagSymbol != null) (if (emblemAlpha < 0.2f) 0.20f else 0.96f) else emblemAlpha; if (emblemAt == Alignment.CenterEnd) translationX = emblemSize.toPx() * if (theme.flagSymbol != null) -0.04f else 0.15f },
+            badge = false, tint = theme.flagSymbol ?: theme.onGradient)
         content()
     }
 }
@@ -315,7 +340,7 @@ fun VillagePageBackground(theme: VillageTheme) {
                 translationX = size.width * 0.26f
                 translationY = size.height * 0.10f
             },
-            animate = true, badge = false, tint = theme.primary,
+            animate = true, badge = false, tint = theme.symbolColor,
         )
     }
 }

@@ -457,7 +457,7 @@ private fun ProfileHeader(
                 val vt = com.minicoy.connect.ui.theme.VillageThemes.of(card.village)
                 if (card.coverUrl != null) AsyncImage(card.coverUrl, "Cover photo", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                 // No cover photo: the person's village colours and emblem, gently moving.
-                else if (vt != null) com.minicoy.connect.ui.theme.VillageBackdrop(vt, Modifier.fillMaxSize(), emblemSize = 96.dp)
+                else if (vt != null) com.minicoy.connect.ui.theme.VillageBackdrop(vt, Modifier.fillMaxSize(), emblemSize = 96.dp, corner = 24.dp)
             }
             Box(
                 Modifier.align(Alignment.BottomStart).offset(x = 16.dp, y = 44.dp)

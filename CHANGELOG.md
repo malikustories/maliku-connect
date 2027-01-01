@@ -1,5 +1,16 @@
 # Changelog
 
+## Minicoy Connect 1.3.0 (versionCode 23): a look that can change
+
+- **Kendiparty in its own colours:** a red circle on a white flag with a navy blue border, on posts, profiles,
+  banners and the whole app for its members.
+- **New looks without a new download.** Village colours, festive greetings, a picture on Home, headings and the
+  order of Home can now change by themselves, and stay on the phone with no signal.
+- **Ship updates from the team.** News that doesn't come through LakShip can be posted with photos and PDFs.
+- **More private.** Members outside Minicoy no longer see a list of islanders to message. They see people they are
+  connected with, and can look for someone by name.
+- **Fixed:** the coloured bars in poll results now show.
+
 ## Minicoy Connect 1.2.0 (versionCode 22): works with weak internet
 
 - **Opens with no signal.** The app shows what was saved last time and updates itself when the signal is back.

@@ -457,23 +457,15 @@ class ChatRepository(private val supabase: SupabaseClient, private val front: Ap
 
     // ------------------------------------------------------------------ people
 
-    /** People search for starting chats, by name or @username. Empty query: people from the given village. */
-    suspend fun searchPeople(query: String, village: String?): List<Person> {
+    /** People search for starting chats, by name or @username. Empty query: people from my village, or only my connections when I'm outside Minicoy. */
+    suspend fun searchPeople(query: String): List<Person> {
         if (query.isNotBlank()) {
             return db.rpc("search_people", buildJsonObject { put("q", query.trim()); put("max_items", 40) })
                 .decodeList<com.minicoy.connect.data.model.PersonRow>()
                 .map { Person(it.id, it.fullName, it.username, it.avatarUrl, it.village) }
         }
-        val blocked = blockedIds()
-        return db.from("profiles").select(Columns.raw("id, full_name, username, avatar_url, village")) {
-            filter {
-                neq("id", myId)
-                neq("full_name", "")
-                if (village != null) eq("village", village)
-            }
-            order("full_name", Order.ASCENDING)
-            limit(40)
-        }.decodeList<Person>().filterNot { it.id in blocked }
+        // The server decides who this is: nobody can list the whole island.
+        return db.rpc("chat_people").decodeList()
     }
 
     suspend fun person(id: String): Person? =

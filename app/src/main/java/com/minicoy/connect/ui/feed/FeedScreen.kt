@@ -107,7 +107,7 @@ fun FeedScreen(
                     Column {
                         Spacer(Modifier.height(20.dp))
                         Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            KineticText("Maliku today", MaterialTheme.typography.headlineSmall, MaterialTheme.colorScheme.onBackground, Modifier.weight(1f))
+                            KineticText(com.minicoy.connect.ui.design.designWord("home_title", "Maliku today"), MaterialTheme.typography.headlineSmall, MaterialTheme.colorScheme.onBackground, Modifier.weight(1f))
                             com.minicoy.connect.ui.components.IconButton(onClick = onSearchPeople) {
                                 androidx.compose.material3.Icon(Icons.Rounded.PersonSearch, "Find people", tint = MaterialTheme.colorScheme.onBackground)
                             }
@@ -126,7 +126,7 @@ fun FeedScreen(
                             Spacer(Modifier.height(12.dp))
                             com.minicoy.connect.ui.theme.VillageBackdrop(
                                 vt, Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(96.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp)),
-                                emblemSize = 84.dp,
+                                emblemSize = 84.dp, corner = 24.dp,
                             ) {
                                 Column(Modifier.align(Alignment.CenterStart).padding(horizontal = 24.dp)) {
                                     Text(vt.village, style = MaterialTheme.typography.titleLarge, color = vt.onGradient)

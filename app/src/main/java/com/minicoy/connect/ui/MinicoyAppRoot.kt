@@ -403,11 +403,28 @@ private fun MainTabs(
                 FeedScreen(
                     vm = feedVm,
                     me = profile,
+                    // The parts above the posts; their order comes from the server's design settings.
                     weather = {
-                        androidx.compose.foundation.layout.Column {
-                            WeatherHero(weatherVm, onOpen = { nav.navigate(WeatherRoute) })
-                            com.minicoy.connect.ui.island.NextPrayerLine(onOpen = { nav.navigate(PrayerRoute) }, Modifier.padding(top = 12.dp))
-                            com.minicoy.connect.ui.ServerBanner(Modifier.padding(top = 12.dp))
+                        val homeVm: com.minicoy.connect.ui.feed.HomeExtrasViewModel = viewModel {
+                            com.minicoy.connect.ui.feed.HomeExtrasViewModel(container.announcementRepository, container.profileRepository)
+                        }
+                        OnceBack(saved) { homeVm.refresh() }
+                        val home by homeVm.state.collectAsStateWithLifecycle()
+                        androidx.compose.runtime.LaunchedEffect(home.message) {
+                            home.message?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show(); homeVm.messageShown() }
+                        }
+                        com.minicoy.connect.ui.design.HomeSections(com.minicoy.connect.ui.design.appDesign()) { part ->
+                            when (part) {
+                                "weather" -> WeatherHero(weatherVm, onOpen = { nav.navigate(WeatherRoute) })
+                                "prayer" -> com.minicoy.connect.ui.island.NextPrayerLine(onOpen = { nav.navigate(PrayerRoute) })
+                                "notice" -> com.minicoy.connect.ui.ServerBanner()
+                                "birthdays" -> com.minicoy.connect.ui.feed.BirthdaysStrip(home.birthdays, home.wishes, onWish = homeVm::wish, onOpen = openUser)
+                                "news" -> com.minicoy.connect.ui.feed.LatestNewsStrip(
+                                    home.notices,
+                                    onOpen = { nav.navigate(NoticeRoute(it)) },
+                                    onSeeAll = { nav.navigate(NewsRoute) { popUpTo(nav.graph.findStartDestination().id) { saveState = true }; launchSingleTop = true; restoreState = true } },
+                                )
+                            }
                         }
                     },
                     onCompose = { nav.navigate(ComposePostRoute) },
@@ -418,25 +435,6 @@ private fun MainTabs(
                     onShareNews = { nav.navigate(EditNoticeRoute()) },
                     onCreateOther = { what -> if (what == "poll") nav.navigate(PollsRoute) else nav.navigate(EditClassifiedRoute(what)) },
                     onChats = { nav.navigate(ChatsRoute) { popUpTo(nav.graph.findStartDestination().id) { saveState = true }; launchSingleTop = true; restoreState = true } },
-                    extras = {
-                        val homeVm: com.minicoy.connect.ui.feed.HomeExtrasViewModel = viewModel {
-                            com.minicoy.connect.ui.feed.HomeExtrasViewModel(container.announcementRepository, container.profileRepository)
-                        }
-                        OnceBack(saved) { homeVm.refresh() }
-                        val home by homeVm.state.collectAsStateWithLifecycle()
-                        androidx.compose.runtime.LaunchedEffect(home.message) {
-                            home.message?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show(); homeVm.messageShown() }
-                        }
-                        androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(20.dp)) {
-                            com.minicoy.connect.ui.feed.BirthdaysStrip(home.birthdays, home.wishes, onWish = homeVm::wish, onOpen = openUser)
-                            com.minicoy.connect.ui.feed.LatestNewsStrip(
-                                home.notices,
-                                onOpen = { nav.navigate(NoticeRoute(it)) },
-                                onSeeAll = { nav.navigate(NewsRoute) { popUpTo(nav.graph.findStartDestination().id) { saveState = true }; launchSingleTop = true; restoreState = true } },
-                            )
-                            androidx.compose.foundation.layout.Spacer(Modifier)
-                        }
-                    },
                 )
             }
             composable<WeatherRoute> {

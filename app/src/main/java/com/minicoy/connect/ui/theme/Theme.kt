@@ -114,11 +114,20 @@ fun MinicoyTheme(
     dark: Boolean = isSystemInDarkTheme(),
     accent: com.minicoy.connect.data.AccentColor = com.minicoy.connect.data.AccentColor.Lagoon,
     village: VillageTheme? = null,
+    /** The app's own colour as set on the server, for members who kept the built-in one. */
+    appColour: Color? = null,
     content: @Composable () -> Unit,
 ) {
     val base = if (dark) MinicoyDarkColors else MinicoyColors
-    val scheme = androidx.compose.runtime.remember(dark, accent, village) {
-        if (village != null) villageScheme(base, village, dark) else if (accent == com.minicoy.connect.data.AccentColor.Lagoon) base
+    val scheme = androidx.compose.runtime.remember(dark, accent, village, appColour) {
+        if (village != null) villageScheme(base, village, dark)
+        else if (accent == com.minicoy.connect.data.AccentColor.Lagoon && appColour != null) {
+            // Deepened or lifted until words on it are easy to read, whatever colour was chosen.
+            val c = VillageTheme("", appColour, Color.White, appColour, VillageSymbol.Star).accent(dark)
+            base.copy(primary = c, primaryContainer = if (dark) lerp(Color(0xFF0E2538), c, 0.24f) else lerp(Color.White, c, 0.18f),
+                onPrimaryContainer = if (dark) lerp(c, Color.White, 0.7f) else OceanNavy)
+        }
+        else if (accent == com.minicoy.connect.data.AccentColor.Lagoon) base
         else base.copy(
             primary = Color(if (dark) accent.dark else accent.light),
             primaryContainer = Color(if (dark) accent.darkTint else accent.lightTint),
@@ -152,7 +161,7 @@ private fun villageScheme(base: androidx.compose.material3.ColorScheme, v: Villa
         val k = if (v.primary.blue > v.primary.red * 0.62f) 1f else 0.42f
         base.copy(
             primary = p, onPrimary = ink,
-            primaryContainer = lerp(Color(0xFF0E2538), v.primary, 0.30f), onPrimaryContainer = lerp(p, Color.White, 0.72f),
+            primaryContainer = if (v.flagSymbol != null) Color(0xFF25407F) else lerp(Color(0xFF0E2538), v.primary, 0.30f), onPrimaryContainer = lerp(p, Color.White, 0.72f),
             secondary = lerp(second, Color.White, 0.45f), onSecondary = ink,
             secondaryContainer = lerp(Color(0xFF0E2538), second, 0.26f), onSecondaryContainer = lerp(second, Color.White, 0.78f),
             tertiary = lerp(v.tertiary, Color.White, 0.3f),
@@ -178,7 +187,7 @@ private fun villageScheme(base: androidx.compose.material3.ColorScheme, v: Villa
             secondary = lerp(second, Color.Black, 0.25f), onSecondary = Color.White,
             secondaryContainer = lerp(Color.White, second, 0.16f), onSecondaryContainer = lerp(second, Color.Black, 0.55f),
             tertiary = v.tertiary,
-            background = lerp(paper, v.primary, if (blue) 0.10f else 0.05f),
+            background = lerp(paper, v.primary, if (v.flagSymbol != null) 0.035f else if (blue) 0.10f else 0.05f),
             surface = lerp(Color.White, v.primary, 0.025f),
             surfaceVariant = lerp(paper, v.primary, 0.14f),
             surfaceContainerLowest = Color.White,

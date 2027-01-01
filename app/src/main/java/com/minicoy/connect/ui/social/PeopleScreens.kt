@@ -326,7 +326,8 @@ fun PeopleSearchScreen(myId: String, onBack: () -> Unit, onOpenUser: (String) ->
                         EmptyNote("Find islanders", "Search by name. People who blocked you won't appear.")
                     }
                     s.results.isEmpty() && !s.searching -> item {
-                        EmptyNote("No one found", "Check the spelling, or try part of the name.")
+                        if (s.query.trim().trimStart('@').length < 3) EmptyNote("Keep typing", "Use at least 3 letters of the name or username.")
+                        else EmptyNote("No one found", "Check the spelling, or try part of the name.")
                     }
                     else -> items(s.results, key = { it.id }) { p ->
                         PersonListRow(p, myId, onOpen = { onOpenUser(p.id) }, onFollow = { vm.toggle(p) })

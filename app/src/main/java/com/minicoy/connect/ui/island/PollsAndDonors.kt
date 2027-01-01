@@ -175,7 +175,8 @@ private fun PollCard(p: Poll, mine: Boolean, staff: Boolean, busy: Boolean, onVo
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     .clickable(enabled = !showResults && !p.ended && !busy) { onVote(i) },
             ) {
-                Box(Modifier.fillMaxHeight().fillMaxWidth(fill).background(MaterialTheme.colorScheme.primary.copy(alpha = if (chosen) 0.35f else 0.18f)))
+                // The bar takes its height from the row, which only has a minimum one.
+                Box(Modifier.matchParentSize()) { Box(Modifier.fillMaxHeight().fillMaxWidth(fill).background(MaterialTheme.colorScheme.primary.copy(alpha = if (chosen) 0.35f else 0.18f))) }
                 Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (chosen) { Icon(Icons.Rounded.Check, "Your vote", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)) }
                     Text(opt, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
