@@ -12,7 +12,7 @@
   function jump(el) { el.classList.remove('jump'); void el.offsetWidth; el.classList.add('jump'); }
   function pick(i, quiet) {
     var v = V[i]; if (!v) return;
-    root.style.setProperty('--p', v.p); root.style.setProperty('--s', v.s); root.style.setProperty('--on', v.on);
+    root.dataset.village = i; root.style.setProperty('--p', v.p); root.style.setProperty('--s', v.s); root.style.setProperty('--on', v.on);
     all('.tile[data-v]').forEach(function (t) { t.setAttribute('aria-pressed', String(+t.dataset.v === i)); });
     all('.player').forEach(function (p) { var me = +p.dataset.v === i; p.classList.toggle('me', me); if (me && !quiet) jump(p); });
     hello.textContent = 'Hello, ' + v.n + '! News, ships, prayer times, food and fresh fish, for you and the other ten villages of Maliku.';
