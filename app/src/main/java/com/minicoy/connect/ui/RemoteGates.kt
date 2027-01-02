@@ -141,7 +141,7 @@ fun ServerBanner(modifier: Modifier = Modifier) {
     ) {
         Icon(Icons.Rounded.Campaign, null, tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.width(12.dp))
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.weight(1f))
+        Text(com.minicoy.connect.ui.components.tapText(text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.weight(1f))
         if (config.bannerLink != null) TextButton(onClick = { openDownload(context, config.bannerLink!!) }) { Text("Open") }
     }
 }

@@ -265,7 +265,7 @@ private fun Detail(item: Announcement, onAddToCalendar: () -> Unit) {
         }
 
         Spacer(Modifier.height(24.dp))
-        Text(item.body, style = MaterialTheme.typography.bodyLarge)
+        Text(com.minicoy.connect.ui.components.tapText(item.body), style = MaterialTheme.typography.bodyLarge)
         Spacer(Modifier.height(48.dp))
     }
 }

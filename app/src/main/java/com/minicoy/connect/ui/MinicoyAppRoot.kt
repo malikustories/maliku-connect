@@ -330,11 +330,32 @@ private fun MainTabs(
             "order" -> if (id.isNotBlank()) nav.navigate(OrderRoute(id))
             "ships" -> nav.navigate(ShipsRoute)
             "business" -> if (id.isNotBlank()) nav.navigate(BusinessRoute(id))
+            "link" -> if (id.startsWith("https://")) openDownload(context, id)
             else -> nav.navigate(FeedRoute) { popUpTo(nav.graph.findStartDestination().id) { saveState = true }; launchSingleTop = true }
         }
         appVm.notificationOpened()
     }
     // Behind every tab: the village colours mixed softly into the page, with the emblem drifting.
+    // Links, "@Business" and "@username" in every text open from here.
+    val shopNames by container.businessNames.all.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        runCatching { container.marketRepository.categories() }.onSuccess { com.minicoy.connect.data.model.Categories.use(it); container.offlineCache.write("categories", it) }
+        container.businessNames.refresh()
+        container.marketRepository.changes.collect { if (it is com.minicoy.connect.data.MarketChange.BusinessSaved || it is com.minicoy.connect.data.MarketChange.BusinessDeleted) container.businessNames.refresh() }
+    }
+    val tapTexts = androidx.compose.runtime.remember(shopNames) {
+        com.minicoy.connect.ui.components.TapText(shopNames) { target ->
+            when (target) {
+                is com.minicoy.connect.data.TapTarget.Web -> openDownload(context, target.url)
+                is com.minicoy.connect.data.TapTarget.Shop -> nav.navigate(BusinessRoute(target.id))
+                is com.minicoy.connect.data.TapTarget.Person -> scope.launch {
+                    val id = try { container.profileRepository.idForUsername(target.username) } catch (e: Exception) { Toast.makeText(context, e.toUserMessage(), Toast.LENGTH_SHORT).show(); return@launch }
+                    if (id != null) openUser(id) else Toast.makeText(context, "No one is called @${target.username}", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+    androidx.compose.runtime.CompositionLocalProvider(com.minicoy.connect.ui.components.LocalTapText provides tapTexts) {
     Box(Modifier.fillMaxSize()) {
     Box(Modifier.fillMaxSize().islandPage())
     com.minicoy.connect.ui.theme.LocalVillageTheme.current?.let { vt -> com.minicoy.connect.ui.theme.VillagePageBackground(vt) }
@@ -712,6 +733,7 @@ private fun MainTabs(
             }
         }
       }
+    }
     }
     }
 }

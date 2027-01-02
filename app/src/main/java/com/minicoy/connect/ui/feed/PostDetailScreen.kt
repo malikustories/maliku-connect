@@ -3,6 +3,7 @@ package com.minicoy.connect.ui.feed
 import com.minicoy.connect.ui.sea.islandPage
 import com.minicoy.connect.ui.motion.SkeletonCards
 import com.minicoy.connect.ui.components.TopBarButton
+import com.minicoy.connect.ui.components.type
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -360,6 +361,8 @@ fun PostDetailScreen(
                         IconButton(onClick = { vm.replyTo(null) }) { Icon(Icons.Rounded.Close, "Cancel reply") }
                     }
                 }
+                val typed = com.minicoy.connect.ui.components.rememberCursorText(s.draft)
+                com.minicoy.connect.ui.components.MentionStrip(typed.value, Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) { typed.type(it, 1000, vm::onDraft) }
                 Row(
                     Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -367,8 +370,8 @@ fun PostDetailScreen(
                     Avatar(me.avatarUrl, me.fullName, 32.dp)
                     Spacer(Modifier.width(12.dp))
                     OutlinedTextField(
-                        value = s.draft,
-                        onValueChange = vm::onDraft,
+                        value = typed.value,
+                        onValueChange = { typed.type(it, 1000, vm::onDraft) },
                         placeholder = { Text(if (replying != null) "Write a reply…" else "Write a comment…") },
                         modifier = Modifier.weight(1f),
                         maxLines = 4,
@@ -446,7 +449,7 @@ private fun CommentRow(
                         Text("@$it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     }
                 }
-                Text(c.body, style = MaterialTheme.typography.bodyMedium)
+                Text(com.minicoy.connect.ui.components.tapText(c.body), style = MaterialTheme.typography.bodyMedium)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(timeAgo(c.createdAt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 12.dp, end = 4.dp))

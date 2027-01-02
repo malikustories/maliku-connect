@@ -50,6 +50,7 @@ import com.minicoy.connect.ui.components.DropdownMenuItem
 import com.minicoy.connect.ui.components.FilledIconButton
 import androidx.compose.material3.Icon
 import com.minicoy.connect.ui.components.IconButton
+import com.minicoy.connect.ui.components.type
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -130,7 +131,9 @@ fun ChatComposer(
         if (granted) startRecording() else onError("Allow the microphone to send voice messages")
     }
 
+    val typed = com.minicoy.connect.ui.components.rememberCursorText(value)
     Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
+        if (!recording) com.minicoy.connect.ui.components.MentionStrip(typed.value, Modifier.fillMaxWidth().padding(top = 4.dp)) { typed.type(it, 4000, onValueChange) }
         // Reply / edit banner
         AnimatedVisibility(replyTo != null || editing != null, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
             val isEdit = editing != null
@@ -181,8 +184,8 @@ fun ChatComposer(
                         }
                     }
                     OutlinedTextField(
-                        value = value,
-                        onValueChange = onValueChange,
+                        value = typed.value,
+                        onValueChange = { typed.type(it, 4000, onValueChange) },
                         placeholder = { Text(if (editing != null) "Edit message" else "Message") },
                         maxLines = 5,
                         shape = RoundedCornerShape(24.dp),

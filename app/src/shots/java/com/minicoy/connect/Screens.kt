@@ -42,6 +42,12 @@ import com.minicoy.connect.ui.theme.VillageThemes
 import com.minicoy.connect.ui.weather.WeatherHero
 import com.minicoy.connect.ui.weather.WeatherViewModel
 import java.io.File
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
+import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -130,6 +136,28 @@ class Screens {
     @Test fun designFlag() { designed("""{"villages":{"Aloodi":{"primary":"#6A1B9A","secondary":"#FFFFFF","tertiary":"#38006B"}},"greeting":{"text":"Happy Republic Day","colour":"#F4F6FB","motif":"flag"},"picture":{"url":"https://example.invalid/a.jpg","title":"Boat race on Friday","text":"South jetty, 5 pm"},"home":{"hidden":["weather"]}}""")
         show(true, null, 0) { DesignedFeed() }; run(1700); shoot("design-flag") }
     @Test fun designBroken() { designed("not json at all"); show(false, null, 0) { DesignedFeed() }; run(1700); shoot("design-broken") }
+    private fun shop(id: String, name: String, cat: String, kind: String = "shop") = com.minicoy.connect.data.model.Business(id, "o$id", kind, cat, name, "Bada", phone = "0", opensAt = "08:00", closesAt = "21:00")
+    private fun someShops() = OfflineCache(ApplicationProvider.getApplicationContext()).write("businesses", listOf(
+        shop("1", "Example crafts", "handmade"), shop("2", "Example kitchen", "home_kitchen", "restaurant"), shop("3", "Example juice bar", "juice_snacks", "restaurant"), shop("4", "Example mehndi", "beauty"), shop("5", "Example older shop", "")))
+    @Test fun groups() { someShops(); show(false, "Aloodi", null) { androidx.compose.foundation.layout.Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) { com.minicoy.connect.ui.market.MarketSections({}, {}, {}) } }; run(1700); shoot("v14-market") }
+    @Test fun groupList() { someShops(); show(false, "Aloodi", null) { com.minicoy.connect.ui.market.MarketListScreen("food", {}, {}) }; run(1700); shoot("v14-food") }
+    @Test fun newBusiness() { show(false, "Kendiparty", null) { com.minicoy.connect.ui.market.EditBusinessScreen(null, {}, {}) }; run(1200)
+        rule.onNode(androidx.compose.ui.test.hasText("Services")).performClick(); run(500); rule.onNode(androidx.compose.ui.test.hasText("Beauty and mehndi")).performClick(); run(500); shoot("v14-form") }
+    private val opened = mutableListOf<Any>()
+    @Composable private fun Tappable(content: @Composable () -> Unit) = androidx.compose.runtime.CompositionLocalProvider(com.minicoy.connect.ui.components.LocalTapText provides androidx.compose.runtime.remember {
+        com.minicoy.connect.ui.components.TapText(listOf(com.minicoy.connect.data.BusinessName("1", "Example crafts", "Bada"), com.minicoy.connect.data.BusinessName("2", "Example kitchen", "Kudehi"))) { opened += it } }, content = content)
+    @Test fun mentions() { show(false, "Aloodi", null) { Tappable { androidx.compose.foundation.layout.Column(Modifier.padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) {
+        com.minicoy.connect.ui.feed.PostCard(FeedPost("p1", "a", "New bracelets at @Example crafts today. See https://example.com/shop or ask @sample_two.", village = "Aloodi", createdAt = "2026-12-22T05:00:00Z", authorName = "Sample Person"), false, {}, {}, {}, {})
+        androidx.compose.material3.Text(com.minicoy.connect.ui.components.tapText("@Example kitchen"), Modifier.testTag("one"))
+        var t by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+        com.minicoy.connect.ui.components.MentionTextField(t, { t = it }, "Details", 3, 400)
+        androidx.compose.material3.Text("is: $t")
+    } } }; run(1200)
+        rule.onNode(androidx.compose.ui.test.hasTestTag("one")).performTouchInput { click(centerLeft + androidx.compose.ui.geometry.Offset(60f, 0f)) }; run(300)
+        org.junit.Assert.assertEquals(listOf<Any>(com.minicoy.connect.data.TapTarget.Shop("2")), opened.toList())
+        val box = rule.onNode(androidx.compose.ui.test.hasSetTextAction()); box.performTextInput("Lunch at @kit"); run(500); shoot("v14-mentions")
+        rule.onNode(androidx.compose.ui.test.hasText("Example kitchen · Kudehi")).performClick(); run(500); box.performTextInput("now"); run(500)
+        rule.onNode(androidx.compose.ui.test.hasText("is: Lunch at @Example kitchen now")).assertExists() }
     @Test fun ownShips() {
         val now = java.time.OffsetDateTime.now()
         OfflineCache(ApplicationProvider.getApplicationContext()).write("ships", listOf(

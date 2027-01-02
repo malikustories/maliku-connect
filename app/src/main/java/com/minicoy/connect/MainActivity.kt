@@ -65,6 +65,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) { handleAuthLink(intent); handlePushTap(intent) }
         val playIntro = savedInstanceState == null
         // The eleven roofs of the 3D island carry the eleven villages' colours.
+        container.offlineCache.read<List<com.minicoy.connect.data.model.BusinessCategory>>("categories")?.let { com.minicoy.connect.data.model.Categories.use(it) }
         val settings = container.appConfig  // opened first, so the saved design is in place before anything is drawn
         setContent {
             val design by settings.design.collectAsStateWithLifecycle()

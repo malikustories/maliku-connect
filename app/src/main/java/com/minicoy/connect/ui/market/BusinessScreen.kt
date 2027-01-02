@@ -169,7 +169,7 @@ fun BusinessScreen(
                                 if (b.verified) { Spacer(Modifier.width(6.dp)); VerifiedTick() }
                             }
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(listOfNotNull(b.type.label, b.village).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(listOfNotNull(b.label, b.village).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 OpenChip(b.isOpen())
                             }
                             // Only the owner (and staff) can see a business before it is approved.

@@ -231,6 +231,13 @@ fun ComposePostScreen(me: Profile, onClose: () -> Unit) {
             }
             Spacer(Modifier.height(16.dp))
 
+            // A restored draft carries on from its end, not in front of its first word.
+            var text by remember { mutableStateOf(TextFieldValue(s.body, TextRange(s.body.length))) }
+            LaunchedEffect(s.body) { val now = vm.state.value.body; if (now != text.text) text = TextFieldValue(now, TextRange(now.length)) }
+            val put: (TextFieldValue) -> Unit = { new ->
+                if (new.text != text.text) vm.onBody(new.text)
+                if (vm.state.value.body == new.text) text = new   // too long, or being sent: stays as it was
+            }
             Box {
                 if (s.body.isEmpty()) {
                     Text(
@@ -239,20 +246,17 @@ fun ComposePostScreen(me: Profile, onClose: () -> Unit) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                // A restored draft carries on from its end, not in front of its first word.
-                var text by remember { mutableStateOf(TextFieldValue(s.body, TextRange(s.body.length))) }
-                LaunchedEffect(s.body) { val now = vm.state.value.body; if (now != text.text) text = TextFieldValue(now, TextRange(now.length)) }
                 BasicTextField(
                     value = text,
-                    onValueChange = { new ->
-                        if (new.text != text.text) vm.onBody(new.text)
-                        if (vm.state.value.body == new.text) text = new   // too long, or being sent: stays as it was
-                    },
+                    onValueChange = put,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp).focusRequester(focus),
                 )
             }
+
+            com.minicoy.connect.ui.components.MentionStrip(text, onPick = put)
+            com.minicoy.connect.ui.components.MentionButton(enabled = !s.posting) { put(com.minicoy.connect.ui.components.startMention(text)); runCatching { focus.requestFocus() } }
 
             s.photo?.let { uri ->
                 Spacer(Modifier.height(16.dp))

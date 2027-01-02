@@ -25,6 +25,7 @@ data class Business(
     val id: String,
     @SerialName("owner_id") val ownerId: String,
     val kind: String,
+    val category: String? = null,
     val name: String,
     val village: String? = null,
     val about: String? = null,
@@ -43,6 +44,9 @@ data class Business(
     val owner: CommentAuthor? = null,
 ) {
     val type: BusinessKind get() = BusinessKind.of(kind)
+    /** What it is, in words: its category, or the plain kind for businesses added before there were categories. */
+    val label: String get() = Categories.of(category)?.label ?: type.label
+    val group: BusinessGroup get() = Categories.of(category)?.group ?: if (isRestaurant) BusinessGroup.Food else BusinessGroup.Shops
     val isRestaurant: Boolean get() = type == BusinessKind.Restaurant
     val cover: String? get() = photos.firstOrNull()
 
@@ -77,6 +81,7 @@ data class Business(
 @Serializable
 data class BusinessInput(
     val kind: String,
+    val category: String,
     val name: String,
     val village: String?,
     val about: String?,

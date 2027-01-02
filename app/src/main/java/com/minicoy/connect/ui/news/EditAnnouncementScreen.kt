@@ -208,8 +208,8 @@ fun EditAnnouncementScreen(id: String?, isStaff: Boolean, onClose: () -> Unit) {
                     NewsCategory.News -> null
                 })
             Spacer(Modifier.height(16.dp))
-            MinicoyTextField(s.body, vm::onBody, "Details", singleLine = false, minLines = 5, maxLength = 4000,
-                imeAction = ImeAction.Default, supportingText = "${s.body.length}/4000")
+            com.minicoy.connect.ui.components.MentionTextField(s.body, vm::onBody, "Details", minLines = 5, maxLength = 4000,
+                supportingText = "${s.body.length}/4000")
             Spacer(Modifier.height(24.dp))
 
             Text(

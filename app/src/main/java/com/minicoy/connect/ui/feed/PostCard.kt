@@ -147,7 +147,7 @@ fun PostCard(
         }
 
         // Long posts can be dragged open right in the feed.
-        if (expanded) Text(post.body, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
+        if (expanded) Text(com.minicoy.connect.ui.components.tapText(post.body), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
         else com.minicoy.connect.ui.components.DragOutText(
             post.body, MaterialTheme.typography.bodyLarge, Modifier.padding(horizontal = 16.dp, vertical = 12.dp), lines = 6,
         )

@@ -153,7 +153,11 @@ Deno.serve(async (req) => {
     const { data: m } = await db.from("broadcasts").select("id, title, body").eq("id", ref).maybeSingle();
     if (!m) return json({ skipped: "broadcast gone" });
     everyone = true; pref = "any";
-    note = { title: m.title, body: m.body, channel: "updates", route: "home", id: "", tag: `broadcast-${m.id}` };
+    // Tapping it opens the business it mentions ("@Its Name"), else the link in it, else Home.
+    const { data: shop } = await db.rpc("first_business_mention", { body: m.body });
+    const link = (m.body as string).match(/https:\/\/[^\s<>"]+/)?.[0].replace(/[.,;:!?)'*_]+$/, "");
+    const to = shop ? { route: "business", id: shop as string } : link ? { route: "link", id: link } : { route: "home", id: "" };
+    note = { title: m.title, body: m.body, channel: "updates", ...to, tag: `broadcast-${m.id}` };
   } else if (kind === "test") {
     // A check that delivery works: only ever to the one account named in ref.
     users = [ref]; pref = "messages";

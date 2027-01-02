@@ -107,7 +107,7 @@ fun BusinessCard(b: Business, onClick: () -> Unit, modifier: Modifier = Modifier
                 if (b.verified) { Spacer(Modifier.width(4.dp)); VerifiedTick() }
             }
             Text(
-                listOfNotNull(b.type.label, b.village).joinToString(" · "),
+                listOfNotNull(b.label, b.village).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
             )
             OpenChip(b.isOpen())

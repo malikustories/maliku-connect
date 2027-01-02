@@ -177,12 +177,12 @@ fun DragOutText(text: String, style: TextStyle, modifier: Modifier = Modifier, c
     val state = rememberDragOutState()
     Column(modifier) {
         Text(
-            if (cut > 0) text.substring(0, cut).trimEnd() else text, style = style, color = color,
+            tapText(if (cut > 0) text.substring(0, cut).trimEnd() else text), style = style, color = color,
             maxLines = if (cut > 0) Int.MAX_VALUE else lines,
             onTextLayout = { r -> if (cut < 0) cut = if (r.hasVisualOverflow && r.lineCount >= lines) r.getLineEnd(lines - 1, visibleEnd = false).coerceIn(1, text.length) else 0 },
         )
         if (cut in 1 until text.length) DragOut(state, openLabel = "Pull to read on", tint = tint) {
-            Text(text.substring(cut).trimStart('\n'), style = style, color = color)
+            Text(tapText(text.substring(cut).trimStart('\n')), style = style, color = color)
         }
     }
 }

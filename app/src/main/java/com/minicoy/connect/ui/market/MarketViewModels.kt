@@ -11,7 +11,6 @@ import com.minicoy.connect.data.OfflineCache
 import com.minicoy.connect.data.model.Business
 import com.minicoy.connect.data.model.BusinessInput
 import com.minicoy.connect.data.model.BusinessItem
-import com.minicoy.connect.data.model.BusinessKind
 import com.minicoy.connect.data.model.ItemInput
 import com.minicoy.connect.data.model.Offer
 import com.minicoy.connect.data.model.OfferInput
@@ -49,8 +48,8 @@ class MarketHomeViewModel(private val repo: MarketRepository, private val cache:
         val loading: Boolean = true,
         val error: String? = null,
     ) {
-        val restaurants get() = businesses.filter { it.isRestaurant }
-        val shops get() = businesses.filter { !it.isRestaurant }
+        /** Groups with a business in them, in the Market's order. */
+        val groups get() = businesses.groupBy { it.group }.toSortedMap()
     }
 
     private val _state = MutableStateFlow(
@@ -204,7 +203,7 @@ class BusinessViewModel(private val id: String, private val repo: MarketReposito
 
 class EditBusinessViewModel(private val id: String?, private val repo: MarketRepository) : ViewModel() {
     data class State(
-        val kind: BusinessKind = BusinessKind.Restaurant,
+        val category: com.minicoy.connect.data.model.BusinessCategory? = null,
         val name: String = "",
         val village: String? = null,
         val about: String = "",
@@ -221,7 +220,8 @@ class EditBusinessViewModel(private val id: String?, private val repo: MarketRep
         val error: String? = null,
         val savedId: String? = null,
     ) {
-        val canSave get() = name.trim().length >= 2 && !uploading && !saving
+        val takesOrders get() = category?.takesOrders == true
+        val canSave get() = category != null && name.trim().length >= 2 && !uploading && !saving
     }
 
     private val _state = MutableStateFlow(State(loading = id != null))
@@ -236,7 +236,8 @@ class EditBusinessViewModel(private val id: String?, private val repo: MarketRep
                 original += b.photos
                 _state.update {
                     it.copy(
-                        kind = b.type, name = b.name, village = b.village, about = b.about.orEmpty(),
+                        // Added before there were categories: a restaurant is one; a shop is asked which kind.
+                        category = com.minicoy.connect.data.model.Categories.of(b.category ?: if (b.isRestaurant) "restaurant" else null), name = b.name, village = b.village, about = b.about.orEmpty(),
                         phone = b.phone.orEmpty(), whatsapp = b.whatsapp.orEmpty(),
                         opensAt = b.opensAt?.let(Business::parseTime), closesAt = b.closesAt?.let(Business::parseTime),
                         closedDays = b.closedDays.toSet(), photos = b.photos, acceptsOrders = b.acceptsOrders, loading = false,
@@ -246,7 +247,7 @@ class EditBusinessViewModel(private val id: String?, private val repo: MarketRep
         }
     }
 
-    fun onKind(v: BusinessKind) = _state.update { it.copy(kind = v) }
+    fun onCategory(v: com.minicoy.connect.data.model.BusinessCategory?) = _state.update { it.copy(category = v, error = null) }
     fun onName(v: String) = _state.update { it.copy(name = v.take(80), error = null) }
     fun onVillage(v: String) = _state.update { it.copy(village = v) }
     fun onAbout(v: String) = _state.update { it.copy(about = v.take(1000)) }
@@ -287,11 +288,11 @@ class EditBusinessViewModel(private val id: String?, private val repo: MarketRep
                 repo.saveBusiness(
                     id,
                     BusinessInput(
-                        kind = s.kind.key, name = s.name.trim(), village = s.village, about = s.about.trim().ifEmpty { null },
+                        kind = if (s.takesOrders) "restaurant" else "shop", category = s.category!!.key, name = s.name.trim(), village = s.village, about = s.about.trim().ifEmpty { null },
                         phone = s.phone.trim().ifEmpty { null }, whatsapp = s.whatsapp.trim().ifEmpty { null },
                         opensAt = s.opensAt?.toString(), closesAt = s.closesAt?.toString(),
                         closedDays = s.closedDays.sorted(), photos = s.photos,
-                        acceptsOrders = s.kind == BusinessKind.Restaurant && s.acceptsOrders,
+                        acceptsOrders = s.takesOrders && s.acceptsOrders,
                     ),
                 )
             }

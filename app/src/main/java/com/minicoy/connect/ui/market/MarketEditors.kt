@@ -61,7 +61,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import com.minicoy.connect.data.Villages
 import com.minicoy.connect.data.model.Business
-import com.minicoy.connect.data.model.BusinessKind
+import com.minicoy.connect.data.model.BusinessGroup
+import com.minicoy.connect.data.model.Categories
 import com.minicoy.connect.data.model.IslandZone
 import com.minicoy.connect.ui.appContainer
 import com.minicoy.connect.ui.components.ErrorBanner
@@ -141,6 +142,8 @@ fun EditBusinessScreen(businessId: String?, onBack: () -> Unit, onSaved: (String
     val context = LocalContext.current
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let { vm.addPhoto(context, it) } }
     var timeFor by remember { mutableStateOf<String?>(null) }
+    var picked by remember { mutableStateOf<BusinessGroup?>(null) }
+    val group = picked ?: s.category?.group
     LaunchedEffect(s.savedId) { s.savedId?.let(onSaved) }
 
     EditorFrame(
@@ -149,8 +152,19 @@ fun EditBusinessScreen(businessId: String?, onBack: () -> Unit, onSaved: (String
     ) {
         Label("What is it?")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            BusinessKind.entries.forEach { k ->
-                IslandChip(k.label, selected = s.kind == k, onClick = { vm.onKind(k) }, icon = k.icon())
+            BusinessGroup.entries.filter { Categories.inGroup(it).isNotEmpty() }.forEach { g ->
+                IslandChip(g.label, selected = group == g, onClick = {
+                    picked = g
+                    // A group with one kind needs no second question; changing group drops the old answer.
+                    vm.onCategory(Categories.inGroup(g).singleOrNull() ?: s.category?.takeIf { it.group == g })
+                })
+            }
+        }
+        val kinds = group?.let { g -> Categories.inGroup(g).let { l -> s.category?.takeIf { c -> c.group == g && c !in l }?.let { l + it } ?: l } }.orEmpty()
+        if (kinds.size > 1) {
+            Label("Which kind?")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                kinds.forEach { c -> IslandChip(c.label, selected = s.category?.key == c.key, onClick = { vm.onCategory(c) }) }
             }
         }
         MinicoyTextField(s.name, vm::onName, "Name", maxLength = 80)
@@ -158,7 +172,7 @@ fun EditBusinessScreen(businessId: String?, onBack: () -> Unit, onSaved: (String
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Villages.all.forEach { v -> IslandChip(v, selected = s.village == v, onClick = { vm.onVillage(v) }) }
         }
-        MinicoyTextField(s.about, vm::onAbout, if (s.kind == BusinessKind.Restaurant) "About (specials, seating, parcel…)" else "About (what you sell)", singleLine = false, minLines = 3, maxLength = 1000)
+        MinicoyTextField(s.about, vm::onAbout, if (s.takesOrders) "About (specials, seating, parcel…)" else "About (what you sell or do)", singleLine = false, minLines = 3, maxLength = 1000)
         MinicoyTextField(s.phone, vm::onPhone, "Phone", keyboardType = KeyboardType.Phone)
         MinicoyTextField(s.whatsapp, vm::onWhatsapp, "WhatsApp (if different)", keyboardType = KeyboardType.Phone)
 
@@ -172,7 +186,7 @@ fun EditBusinessScreen(businessId: String?, onBack: () -> Unit, onSaved: (String
             Business.DayNames.forEachIndexed { i, d -> IslandChip(d, selected = i in s.closedDays, onClick = { vm.toggleDay(i) }) }
         }
 
-        if (s.kind == BusinessKind.Restaurant) Row(verticalAlignment = Alignment.CenterVertically) {
+        if (s.takesOrders) Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Take pickup orders in the app", style = MaterialTheme.typography.titleSmall)
                 Text("Customers order, you mark it ready, they collect and pay cash.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

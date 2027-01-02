@@ -207,7 +207,7 @@ fun MessageBubble(
                     MessageKind.VOICE -> VoiceContent(b, onBubble, mine, mediaUrl)
                 }
                 if (msg.body.isNotBlank()) Text(
-                    msg.body,
+                    com.minicoy.connect.ui.components.tapText(msg.body, link = if (mine) onBubble else MaterialTheme.colorScheme.primary),
                     style = MaterialTheme.typography.bodyLarge,
                     color = onBubble,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),

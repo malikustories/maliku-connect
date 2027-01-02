@@ -45,6 +45,7 @@ class AppContainer(val appContext: Context) {
     val announcementRepository by lazy { AnnouncementRepository(supabase) }
     val directoryRepository by lazy { DirectoryRepository(supabase) }
     val marketRepository by lazy { MarketRepository(supabase, front) }
+    val businessNames by lazy { BusinessNames(marketRepository, offlineCache) }
     val islandRepository by lazy { IslandRepository(supabase) }
     val classifiedsRepository by lazy { ClassifiedsRepository(supabase) }
     val prayerSettings by lazy { PrayerSettingsStore(appContext) }

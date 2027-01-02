@@ -37,6 +37,7 @@ import androidx.compose.material3.Text
 import com.minicoy.connect.ui.components.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,11 +69,15 @@ fun MarketSections(onOpenBusiness: (String) -> Unit, onSeeAll: (String) -> Unit,
         MarketStrip("Offers", s.offers, { it.id }, if (s.offers.size > 3) ({ onSeeAll("offers") }) else null) { o ->
             OfferCard(o, onClick = { onOpenBusiness(o.businessId) })
         }
-        MarketStrip("Eat", s.restaurants.take(12), { it.id }, if (s.restaurants.size > 3) ({ onSeeAll("restaurant") }) else null) { b ->
-            BusinessCard(b, onClick = { onOpenBusiness(b.id) })
+        val groups = s.groups
+        // A short way to each group once there are a few; groups with nothing in them never show.
+        if (groups.size > 2) androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(groups.keys.toList(), key = { it.key }) { g -> com.minicoy.connect.ui.components.IslandChip(g.label, selected = false, onClick = { onSeeAll(g.key) }) }
         }
-        MarketStrip("Shops & markets", s.shops.take(12), { it.id }, if (s.shops.size > 3) ({ onSeeAll("shop") }) else null) { b ->
-            BusinessCard(b, onClick = { onOpenBusiness(b.id) })
+        groups.forEach { (g, list) ->
+            MarketStrip(g.label, list.take(12), { it.id }, if (list.size > 3) ({ onSeeAll(g.key) }) else null) { b ->
+                BusinessCard(b, onClick = { onOpenBusiness(b.id) })
+            }
         }
         // Owners start here; it's also the friendly first-run prompt while the market is empty.
         Row(
@@ -84,21 +89,23 @@ fun MarketSections(onOpenBusiness: (String) -> Unit, onSeeAll: (String) -> Unit,
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Text(if (s.businesses.isEmpty() && !s.loading && s.error == null) "Be the first business on Maliku" else "Add your business", style = MaterialTheme.typography.titleMedium)
-                Text("Restaurant, shop or market: menu, prices, offers and orders.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Food, shops, handmade, services and more, with your prices and photos.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
-/** "See all": every restaurant, every shop and market, or every live offer. */
+/** "See all": every business in a group, or every live offer. [kind] is "offers" or a group. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MarketListScreen(kind: String, onBack: () -> Unit, onOpenBusiness: (String) -> Unit) {
     val container = appContainer()
     val vm: MarketHomeViewModel = viewModel(key = "market-all") { MarketHomeViewModel(container.marketRepository, container.offlineCache) }
     val s by vm.state.collectAsStateWithLifecycle()
-    val title = when (kind) { "offers" -> "Offers"; "restaurant" -> "Eat"; else -> "Shops & markets" }
+    val group = com.minicoy.connect.data.model.BusinessGroup.of(kind)
+    var only by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    val title = if (kind == "offers") "Offers" else group.label
     SubScreen(title, onBack) {
         PullToRefreshBox(isRefreshing = false, onRefresh = vm::load, modifier = Modifier.fillMaxSize()) {
             LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxSize()) {
@@ -109,7 +116,15 @@ fun MarketListScreen(kind: String, onBack: () -> Unit, onOpenBusiness: (String) 
                     if (s.offers.isEmpty()) item { EmptyState("No offers right now", "When shops post discounts, they'll show here until they end.", thing = com.minicoy.connect.ui.three.Thing.Shop, icon = LineIcons.Store) }
                     items(s.offers, key = { it.id }) { o -> OfferCard(o, onClick = { onOpenBusiness(o.businessId) }, wide = true) }
                 } else {
-                    val list = if (kind == "restaurant") s.restaurants else s.shops
+                    val all = s.groups[group].orEmpty()
+                    val labels = all.map { it.label }.distinct().sorted()
+                    val list = if (only in labels) all.filter { it.label == only } else all
+                    if (labels.size > 1) item {
+                        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            item { com.minicoy.connect.ui.components.IslandChip("All", only !in labels, { only = null }) }
+                            items(labels, key = { it }) { l -> com.minicoy.connect.ui.components.IslandChip(l, only == l, { only = l }) }
+                        }
+                    }
                     if (list.isEmpty()) item { EmptyState("Nothing here yet", "Businesses added by islanders will show here.", thing = com.minicoy.connect.ui.three.Thing.Shop, icon = LineIcons.Store) }
                     items(list, key = { it.id }) { b -> BusinessRow(b) { onOpenBusiness(b.id) } }
                 }
@@ -132,7 +147,7 @@ fun BusinessRow(b: Business, badge: Int = 0, onClick: () -> Unit) {
                 Text(b.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (b.verified) { Spacer(Modifier.width(4.dp)); VerifiedTick() }
             }
-            Text(listOfNotNull(b.type.label, b.village).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(listOfNotNull(b.label, b.village).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(2.dp))
             OpenChip(b.isOpen())
         }

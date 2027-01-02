@@ -65,6 +65,15 @@ class MarketRepository(private val supabase: SupabaseClient, private val front: 
         limit(500)
     }.decodeList()
 
+    /** Live businesses, just enough to mention them. */
+    suspend fun businessNames(): List<BusinessName> = db.from("businesses").select(Columns.raw("id, name, village")) {
+        filter { eq("status", "approved") }
+        order("verified", Sort.DESCENDING)
+        limit(1000)
+    }.decodeList()
+
+    suspend fun categories(): List<com.minicoy.connect.data.model.BusinessCategory> = db.from("business_categories").select().decodeList()
+
     suspend fun business(id: String): Business? =
         db.from("businesses").select(BUSINESS_COLUMNS) { filter { eq("id", id) } }.decodeSingleOrNull()
 
@@ -269,7 +278,7 @@ class MarketRepository(private val supabase: SupabaseClient, private val front: 
     companion object {
         const val BUCKET = "market"
         private val BUSINESS_COLUMNS = Columns.raw(
-            "id, owner_id, kind, name, village, about, phone, whatsapp, opens_at, closes_at, closed_days, photos, " +
+            "id, owner_id, kind, category, name, village, about, phone, whatsapp, opens_at, closes_at, closed_days, photos, " +
                 "accepts_orders, verified, status, review_note, created_at, owner:profiles!businesses_owner_id_fkey(full_name, username, avatar_url)"
         )
         private val OFFER_COLUMNS = Columns.raw(

@@ -1,5 +1,13 @@
 # Changelog
 
+## Minicoy Connect 1.4.0 (versionCode 24): more kinds of business, and mentions
+
+- **More business categories:** home kitchens, bakeries, handmade things, tuna and coconut products, repairs,
+  mehndi, tuition, homestays and more. The Market shows them in groups, and new kinds can be added without a new download.
+- **Home kitchens, bakeries and juice shops** can take pickup orders in the app, like restaurants.
+- **Mention a business** in posts, comments, news and chats: type @ and pick it. Tap the name to open it.
+- **Links can be tapped** in posts, comments, news, chats and ship updates. So can @usernames.
+
 ## Minicoy Connect 1.3.0 (versionCode 23): a look that can change
 
 - **Kendiparty in its own colours:** a red circle on a white flag with a navy blue border, on posts, profiles,
